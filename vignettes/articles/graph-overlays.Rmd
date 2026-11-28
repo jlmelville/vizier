@@ -261,6 +261,14 @@ embed_plotly(
 )
 ```
 
+The iris graph is small enough that Hammer routes each edge individually. On a larger graph,
+`quality = "auto"` can save time by sharing the first eight rounds. Once there are at least 20,000
+distinct edges, Hammer bins the endpoints into 256 cells per axis. If at least three edges on
+average join the same pair of cells, one path represents each group. Each edge still gets its own
+endpoints and four rounds of refinement. For a closer look at the route of a particular edge, set
+`weighted_hammer$quality <- "full"` before calling `prepare_overlay()` to give every edge all
+twelve rounds.
+
 <!-- To refresh iris-overlay-data.rds, run the fit, setup and quality chunks in order, then
 saveRDS(list(fit = fit, retained = retained), "vignettes/articles/iris-overlay-data.rds", version = 2)
 from the package root. The cached data is used only to render this article. -->

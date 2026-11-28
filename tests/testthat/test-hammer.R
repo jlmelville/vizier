@@ -107,6 +107,7 @@ test_that("inline routing, display filtering and coordinate checks agree", {
   fixture <- hammer_fixture()
   xy <- fixture$xy
   spec <- fixture$spec
+  spec$quality <- "full"
   hammer <- prepare_overlay(xy, spec)
   # Rows one and four have the two highest scores.
   scores <- c(7, 1, 2, 6, 3, 4, 5)
@@ -182,7 +183,59 @@ test_that("native Hammer paths match the reference at every thread count", {
   }
 })
 
-test_that("large Hammer graphs retain their endpoints at every thread count", {
+test_that("Hammer quality accepts only auto and full", {
+  fixture <- hammer_fixture()
+  for (bad in list(
+    "a",
+    "grouped",
+    NA_character_,
+    TRUE,
+    c("auto", "full"),
+    character(),
+    matrix("auto")
+  )) {
+    spec <- fixture$spec
+    spec$quality <- bad
+    expect_error(prepare_overlay(fixture$xy, spec), "'quality'")
+  }
+})
+
+test_that("automatic grouping uses the number of distinct routed edges", {
+  i <- seq_len(201L)
+  xy <- cbind(10 * (i %% 5) + 0.01 * cos(i), 5 * (i %% 3) + 0.01 * sin(i))
+  pairs <- utils::combn(i, 2L)[, seq_len(20000L)]
+  edges <- data.frame(from = pairs[1L, ], to = pairs[2L, ])
+  # Duplicates and loops increase the raw count past the cutoff.
+  small <- rbind(edges[-20000L, ], c(2L, 1L), c(1L, 1L))
+  route <- function(edges, quality = NULL, threads = 1L) {
+    prepare_overlay(
+      xy,
+      list(
+        edges = edges,
+        route = "hammer",
+        quality = quality,
+        n_threads = threads
+      )
+    )
+  }
+  expect_identical(route(small)$paths, route(small, "full")$paths)
+  auto <- route(edges)
+  expect_identical(auto$quality, "auto")
+  expect_identical(auto$paths, route(edges, "auto", 3L)$paths)
+  full <- route(edges, "full")
+  expect_identical(auto$edges, full$edges)
+  expect_false(identical(auto$paths$x, full$paths$x))
+  expect_identical(auto$paths$edge_id, rep(seq_len(nrow(edges)), each = 50L))
+  starts <- seq.int(1L, nrow(auto$paths), by = 50L)
+  for (axis in seq_len(2L)) {
+    column <- auto$paths[[c("x", "y")[axis]]]
+    expect_true(all(is.finite(column)))
+    expect_equal(column[starts], xy[edges$from, axis])
+    expect_equal(column[starts + 49L], xy[edges$to, axis])
+  }
+})
+
+test_that("auto falls back to full for large graphs with dispersed edges", {
   i <- seq_len(201L)
   xy <- cbind(cos(i), sin(2 * i))
   pairs <- utils::combn(i, 2L)
@@ -192,6 +245,9 @@ test_that("large Hammer graphs retain their endpoints at every thread count", {
     n_threads = 1L
   )
   serial <- prepare_overlay(xy, spec)
+  full <- spec
+  full$quality <- "full"
+  expect_identical(serial$paths, prepare_overlay(xy, full)$paths)
   spec$n_threads <- 3L
   expect_identical(prepare_overlay(xy, spec)$paths, serial$paths)
   starts <- seq.int(1L, nrow(serial$paths), by = 50L)

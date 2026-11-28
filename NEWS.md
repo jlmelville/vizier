@@ -6,6 +6,10 @@
   neighboring density samples and counts each resampled path while it is still in cache. For graphs
   with at least 20,000 edges, it caches the coefficients of the density gradient. This can introduce
   rounding differences from earlier versions.
+- Hammer overlays now default to `quality = "auto"`. On graphs with at least 20,000 distinct edges,
+  paths can share the first eight rounds if each representative covers at least three edges on
+  average.
+  Set `quality = "full"` in the overlay specification to route each edge individually throughout.
 
 # vizier 0.7.0
 

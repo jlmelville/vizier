@@ -11,8 +11,8 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
 // hammer_paths
-Rcpp::DataFrame hammer_paths(const Rcpp::NumericMatrix& coords, const Rcpp::IntegerVector& from, const Rcpp::IntegerVector& to, const Rcpp::IntegerVector& edge_id, int n_threads);
-RcppExport SEXP _vizier_hammer_paths(SEXP coordsSEXP, SEXP fromSEXP, SEXP toSEXP, SEXP edge_idSEXP, SEXP n_threadsSEXP) {
+Rcpp::DataFrame hammer_paths(const Rcpp::NumericMatrix& coords, const Rcpp::IntegerVector& from, const Rcpp::IntegerVector& to, const Rcpp::IntegerVector& edge_id, int n_threads, bool allow_grouping);
+RcppExport SEXP _vizier_hammer_paths(SEXP coordsSEXP, SEXP fromSEXP, SEXP toSEXP, SEXP edge_idSEXP, SEXP n_threadsSEXP, SEXP allow_groupingSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type coords(coordsSEXP);
@@ -20,13 +20,14 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type to(toSEXP);
     Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type edge_id(edge_idSEXP);
     Rcpp::traits::input_parameter< int >::type n_threads(n_threadsSEXP);
-    rcpp_result_gen = Rcpp::wrap(hammer_paths(coords, from, to, edge_id, n_threads));
+    Rcpp::traits::input_parameter< bool >::type allow_grouping(allow_groupingSEXP);
+    rcpp_result_gen = Rcpp::wrap(hammer_paths(coords, from, to, edge_id, n_threads, allow_grouping));
     return rcpp_result_gen;
 END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_vizier_hammer_paths", (DL_FUNC) &_vizier_hammer_paths, 5},
+    {"_vizier_hammer_paths", (DL_FUNC) &_vizier_hammer_paths, 6},
     {NULL, NULL, 0}
 };
 

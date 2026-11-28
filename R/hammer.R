@@ -17,6 +17,8 @@
 #'   including both endpoints, with ties rounded up. Set `n_threads` to the
 #'   maximum number of routing threads. The default of 0 and a value of 1
 #'   both run serially. Thread count does not affect the resulting paths.
+#'   The default `quality = "auto"` can group edges on large graphs.
+#'   Set `quality = "full"` to route each edge individually for all 12 rounds.
 #' @return A list of class `vizier_overlay` with the normalized `edges`,
 #'   ordered `paths` (columns `x`, `y` and `edge_id`), resolved coordinates,
 #'   axis setting and editable opacity settings. The `edge_id` in both tables
@@ -27,6 +29,16 @@
 #'   Use the same coordinate rows and `pc_axes` setting in each plot.
 #'   A display filter such as `top` hides whole paths.
 #'   To route a different graph, subset the edges before preparing.
+#'
+#'   With automatic quality, graphs with fewer than 20,000 edges after
+#'   self-loop and duplicate removal use full routing. At or above that cutoff,
+#'   Hammer bins endpoint positions into 256 cells per axis. Edges joining
+#'   the same unordered pair of cells share a representative if the graph
+#'   averages at least three edges per representative. Otherwise Hammer uses
+#'   full routing. Each representative contributes its edge count to the
+#'   density for the first eight rounds. Each original edge then inherits
+#'   its representative's bend and gets four rounds of individual refinement.
+#'   Grouping preserves the endpoints and can change the curve between them.
 #'
 #'   Plotly uses one line trace per distinct displayed opacity. Set
 #'   `alpha_bins = 4L` on a copy to limit that widget to four edge traces.
@@ -61,6 +73,7 @@ prepare_hammer <- function(coords, overlay, pc_axes) {
     "edges",
     "route",
     "n_threads",
+    "quality",
     "alpha",
     "alpha_limits",
     "alpha_range",
@@ -70,6 +83,19 @@ prepare_hammer <- function(coords, overlay, pc_axes) {
   if (length(unknown)) {
     stop("Unknown Hammer overlay field: ", unknown[1L], call. = FALSE)
   }
+  quality <- overlay[["quality"]]
+  if (is.null(quality)) {
+    quality <- "auto"
+  }
+  if (
+    !is.character(quality) ||
+      length(quality) != 1L ||
+      !is.null(dim(quality)) ||
+      !quality %in% c("auto", "full")
+  ) {
+    stop("'quality' must be \"auto\" or \"full\".", call. = FALSE)
+  }
+  overlay$quality <- quality
   input <- overlay$edges
   edges <- overlay_pairs(input, nrow(coords), rep(TRUE, nrow(coords)))
   if (!is.null(input[["weight"]])) {
@@ -99,7 +125,8 @@ prepare_hammer <- function(coords, overlay, pc_axes) {
     edges$from,
     edges$to,
     edges$edge_id,
-    as.integer(n_threads)
+    as.integer(n_threads),
+    quality == "auto"
   )
   structure(overlay, class = "vizier_overlay")
 }

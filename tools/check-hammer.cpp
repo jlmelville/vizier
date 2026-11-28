@@ -58,6 +58,65 @@ bool check_gaussian_blur() {
   return true;
 }
 
+bool check_grouped_initialization() {
+  namespace hammer = vizier::hammer;
+  // Two cell pairs, four edges in one and two in the other. The unused
+  // coordinate lies far outside the endpoint extent.
+  const std::array<double, 5> x{0, 1, 0.0001, 0.9999, 1e200};
+  const std::array<double, 5> y{0, 0.8, 0.0002, 0.8001, -1e200};
+  const std::array<int, 6> from{1, 4, 3, 2, 1, 3}, to{2, 3, 4, 1, 3, 1};
+  const hammer::Layout layout{x.data(), y.data(), 5};
+  const hammer::Edges edges{from.data(), to.data(), from.size()};
+  const auto extent = hammer::endpoint_extent(layout, edges);
+  const auto groups = hammer::group_edges(layout, edges, extent);
+  if (groups.representatives.size() != 2 || groups.members.size() != 6 ||
+      groups.representatives[0].count != 4 ||
+      groups.representatives[1].count != 2 || !groups.members[1].reversed ||
+      groups.members[4].reversed || !groups.members[5].reversed) {
+    return false;
+  }
+  if (!hammer::group_edges(layout, {from.data(), to.data(), 5}, extent)
+           .representatives.empty()) {
+    return false;
+  }
+
+  // Route one copy of the representative for each member as an independent
+  // check that a shared path deposits the density of all its members.
+  std::vector<double> xref(edges.size * hammer::samples), yref(xref.size());
+  hammer::PathColumns reference{xref.data(), yref.data()};
+  for (std::size_t e = 0; e < edges.size; ++e) {
+    hammer::initialize_path(
+        reference, e, groups.representatives[groups.members[e].group].ends);
+  }
+  hammer::evolve_paths(
+      reference, edges.size, 0, hammer::shared_iterations, 1,
+      [](std::size_t) { return 1U; }, [] {});
+  std::vector<double> gx(xref.size()), gy(xref.size());
+  hammer::initialize_from_groups(layout, edges, extent, groups,
+                                 {gx.data(), gy.data()}, 3, [] {});
+  for (std::size_t e = 0; e < edges.size; ++e) {
+    const auto ends = hammer::normalized_edge(layout, edges, e, extent);
+    const auto [group, reversed] = groups.members[e];
+    const auto first = e * hammer::samples;
+    if (gx[first] != ends.from.x || gy[first] != ends.from.y ||
+        gx[first + hammer::samples - 1] != ends.to.x ||
+        gy[first + hammer::samples - 1] != ends.to.y) {
+      return false;
+    }
+    for (int i = 1; i < hammer::samples - 1; ++i) {
+      const int j = reversed ? hammer::samples - 1 - i : i;
+      const auto p = hammer::straight_point(ends, i);
+      const auto q =
+          hammer::straight_point(groups.representatives[group].ends, j);
+      if (gx[first + i] != p.x + (xref[first + j] - q.x) ||
+          gy[first + i] != p.y + (yref[first + j] - q.y)) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 bool check_density_gradient() {
   namespace hammer = vizier::hammer;
   std::vector<double> density(hammer::cells);
@@ -97,7 +156,8 @@ bool check_density_gradient() {
 } // namespace
 
 int main() {
-  if (!check_gaussian_blur() || !check_density_gradient()) {
+  if (!check_gaussian_blur() || !check_density_gradient() ||
+      !check_grouped_initialization()) {
     return EXIT_FAILURE;
   }
   namespace hammer = vizier::hammer;
@@ -107,8 +167,8 @@ int main() {
   const hammer::Edges edges{from.data(), to.data(), from.size()};
   const auto count = edges.size * hammer::samples;
   std::vector<double> sx(count), sy(count), px(count), py(count);
-  hammer::route(layout, edges, {sx.data(), sy.data()}, 1, [] {});
-  hammer::route(layout, edges, {px.data(), py.data()}, 3, [] {});
+  hammer::route(layout, edges, {sx.data(), sy.data()}, 1, false, [] {});
+  hammer::route(layout, edges, {px.data(), py.data()}, 3, false, [] {});
   if (sx != px || sy != py) {
     return EXIT_FAILURE;
   }

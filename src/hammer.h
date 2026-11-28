@@ -11,6 +11,8 @@
 #include <limits>
 #include <stdexcept>
 #include <thread>
+#include <tuple>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -24,6 +26,9 @@ constexpr int cells = grid_size * grid_size;
 // At 256 x 256 the cost of rebuilding the field pays off on larger graphs.
 // Use one cutoff across thread counts so they all produce the same paths.
 constexpr std::size_t coefficient_min_edges = 20000;
+constexpr std::size_t grouping_min_edges = 20000;
+constexpr std::uint32_t group_bins = 256;
+constexpr int shared_iterations = 8;
 constexpr double padding = 0.05;
 
 struct Layout {
@@ -285,52 +290,132 @@ inline void update_path(double *x, double *y, const Gradient &sample_gradient,
   }
 }
 
-inline void route(Layout layout, Edges edges, PathColumns paths,
-                  std::size_t requested_threads, void (*check_interrupt)()) {
-  if (edges.size == 0) {
-    return;
-  }
-  const auto extent = endpoint_extent(layout, edges);
-  const auto hardware = std::max(1U, std::thread::hardware_concurrency());
-  const auto threads = std::clamp<std::size_t>(
-      requested_threads, 1, std::min<std::size_t>(hardware, edges.size));
-  auto initialize = [&](std::size_t begin, std::size_t end) {
-    auto normalize = [&](double v, double origin) {
-      return (v - origin) / extent.span * (1 - 2 * padding) + padding;
-    };
-    for (auto e = begin; e < end; ++e) {
-      const int from = edges.from[e] - 1;
-      const int to = edges.to[e] - 1;
-      const double x0 = normalize(layout.x[from], extent.xmin);
-      const double y0 = normalize(layout.y[from], extent.ymin);
-      const double x1 = normalize(layout.x[to], extent.xmin);
-      const double y1 = normalize(layout.y[to], extent.ymin);
-      for (int i = 0; i < samples; ++i) {
-        const double t = static_cast<double>(i) / (samples - 1);
-        paths.x[e * samples + i] = x0 + t * (x1 - x0);
-        paths.y[e * samples + i] = y0 + t * (y1 - y0);
-      }
-    }
-  };
-  pforr::parallel_for(edges.size, initialize, threads);
+struct Point {
+  double x = 0;
+  double y = 0;
+};
 
-  const auto count = edges.size * samples;
+struct Endpoints {
+  Point from;
+  Point to;
+};
+
+inline Endpoints normalized_edge(Layout layout, Edges edges, std::size_t edge,
+                                 Extent extent) {
+  auto point = [&](int row) {
+    return Point{
+        (layout.x[row - 1] - extent.xmin) / extent.span * (1 - 2 * padding) +
+            padding,
+        (layout.y[row - 1] - extent.ymin) / extent.span * (1 - 2 * padding) +
+            padding};
+  };
+  return {point(edges.from[edge]), point(edges.to[edge])};
+}
+
+inline Point straight_point(Endpoints ends, int sample) {
+  const double t = static_cast<double>(sample) / (samples - 1);
+  return {ends.from.x + t * (ends.to.x - ends.from.x),
+          ends.from.y + t * (ends.to.y - ends.from.y)};
+}
+
+inline void initialize_path(PathColumns paths, std::size_t edge,
+                            Endpoints ends) {
+  for (int i = 0; i < samples; ++i) {
+    const Point p = straight_point(ends, i);
+    paths.x[edge * samples + i] = p.x;
+    paths.y[edge * samples + i] = p.y;
+  }
+}
+
+struct Representative {
+  Endpoints ends;
+  std::size_t count = 0;
+};
+
+struct Membership {
+  std::size_t group;
+  bool reversed;
+};
+
+struct EdgeGroups {
+  std::vector<Representative> representatives;
+  std::vector<Membership> members;
+};
+
+inline EdgeGroups group_edges(Layout layout, Edges edges, Extent extent) {
+  auto cell = [](Point p) {
+    return static_cast<std::uint32_t>(p.y * group_bins) * group_bins +
+           static_cast<std::uint32_t>(p.x * group_bins);
+  };
+  EdgeGroups groups;
+  groups.members.reserve(edges.size);
+  std::unordered_map<std::uint32_t, std::size_t> by_pair;
+  for (std::size_t e = 0; e < edges.size; ++e) {
+    auto ends = normalized_edge(layout, edges, e, extent);
+    auto from = cell(ends.from), to = cell(ends.to);
+    // Within one cell, align the endpoints by position as well.
+    const bool reversed = std::tie(from, ends.from.x, ends.from.y) >
+                          std::tie(to, ends.to.x, ends.to.y);
+    if (reversed) {
+      std::swap(from, to);
+      std::swap(ends.from, ends.to);
+    }
+    const auto key = from * (group_bins * group_bins) + to;
+    const auto [entry, added] =
+        by_pair.try_emplace(key, groups.representatives.size());
+    if (added) {
+      if (by_pair.size() > edges.size / 3) {
+        return {};
+      }
+      groups.representatives.emplace_back();
+    }
+    const auto id = entry->second;
+    auto &r = groups.representatives[id];
+    ++r.count;
+    r.ends.from.x += ends.from.x;
+    r.ends.from.y += ends.from.y;
+    r.ends.to.x += ends.to.x;
+    r.ends.to.y += ends.to.y;
+    groups.members.push_back({id, reversed});
+  }
+  for (auto &r : groups.representatives) {
+    r.ends.from.x /= r.count;
+    r.ends.from.y /= r.count;
+    r.ends.to.x /= r.count;
+    r.ends.to.y /= r.count;
+  }
+  return groups;
+}
+
+template <typename Multiplicity>
+inline void evolve_paths(PathColumns paths, std::size_t n_paths,
+                         int first_iteration, int end_iteration,
+                         std::size_t threads, const Multiplicity &multiplicity,
+                         void (*check_interrupt)()) {
   std::vector<std::uint64_t> grids(threads * cells);
   std::vector<double> density(cells);
   std::vector<GradientCoefficients> field(
-      edges.size >= coefficient_min_edges ? cells : 0);
-  auto deposit = [&](std::size_t begin, std::size_t end, std::size_t chunk) {
-    auto *hist = grids.data() + chunk * cells;
+      n_paths >= coefficient_min_edges ? cells : 0);
+  auto deposit = [&](std::size_t edge, std::uint64_t *hist) {
+    const auto weight = multiplicity(edge);
     auto cell = [](double value) {
       return std::clamp(static_cast<int>(value * (grid_size - 1)), 0,
                         grid_size - 1);
     };
-    for (auto j = begin; j < end; ++j) {
-      ++hist[cell(paths.y[j]) * grid_size + cell(paths.x[j])];
+    for (auto j = edge * samples; j < (edge + 1) * samples; ++j) {
+      hist[cell(paths.y[j]) * grid_size + cell(paths.x[j])] += weight;
     }
   };
-  pforr::parallel_for_indexed(count, deposit, threads);
-  for (int iteration = 0; iteration < iterations; ++iteration) {
+  auto initial_density = [&](std::size_t begin, std::size_t end,
+                             std::size_t chunk) {
+    auto *hist = grids.data() + chunk * cells;
+    for (auto e = begin; e < end; ++e) {
+      deposit(e, hist);
+    }
+  };
+  pforr::parallel_for_indexed(n_paths, initial_density, threads);
+  for (int iteration = first_iteration; iteration < end_iteration;
+       ++iteration) {
     check_interrupt();
     const double bandwidth = 0.05 * std::pow(0.7, iteration);
     std::copy_n(grids.begin(), cells, density.begin());
@@ -349,12 +434,12 @@ inline void route(Layout layout, Edges edges, PathColumns paths,
                       bandwidth);
           // The next density field counts these same resampled vertices.
           // Deposit while the path is still in this worker's cache.
-          if (iteration + 1 < iterations) {
-            deposit(e * samples, (e + 1) * samples, chunk);
+          if (iteration + 1 < end_iteration) {
+            deposit(e, grids.data() + chunk * cells);
           }
         }
       };
-      pforr::parallel_for_indexed(edges.size, update, threads);
+      pforr::parallel_for_indexed(n_paths, update, threads);
     };
     if (field.empty()) {
       advance([&](double x, double y) {
@@ -367,6 +452,77 @@ inline void route(Layout layout, Edges edges, PathColumns paths,
       });
     }
   }
+}
+
+inline void initialize_from_groups(Layout layout, Edges edges, Extent extent,
+                                   const EdgeGroups &groups, PathColumns paths,
+                                   std::size_t threads,
+                                   void (*check_interrupt)()) {
+  const auto &reps = groups.representatives;
+  std::vector<double> x(reps.size() * samples), y(x.size());
+  PathColumns shared{x.data(), y.data()};
+  for (std::size_t g = 0; g < reps.size(); ++g) {
+    initialize_path(shared, g, reps[g].ends);
+  }
+  evolve_paths(
+      shared, reps.size(), 0, shared_iterations, threads,
+      [&](std::size_t g) { return reps[g].count; }, check_interrupt);
+
+  // Transfer the bend relative to the representative's straight line.
+  // Each original edge keeps its own endpoints and orientation.
+  auto expand = [&](std::size_t begin, std::size_t end) {
+    for (auto e = begin; e < end; ++e) {
+      const auto ends = normalized_edge(layout, edges, e, extent);
+      const auto [group, reversed] = groups.members[e];
+      const auto first = e * samples;
+      paths.x[first] = ends.from.x;
+      paths.y[first] = ends.from.y;
+      for (int i = 1; i < samples - 1; ++i) {
+        const int j = reversed ? samples - 1 - i : i;
+        const auto p = straight_point(ends, i);
+        const auto q = straight_point(reps[group].ends, j);
+        const auto k = group * samples + j;
+        paths.x[first + i] = p.x + (shared.x[k] - q.x);
+        paths.y[first + i] = p.y + (shared.y[k] - q.y);
+      }
+      paths.x[first + samples - 1] = ends.to.x;
+      paths.y[first + samples - 1] = ends.to.y;
+    }
+  };
+  pforr::parallel_for(edges.size, expand, threads);
+}
+
+inline void route(Layout layout, Edges edges, PathColumns paths,
+                  std::size_t requested_threads, bool allow_grouping,
+                  void (*check_interrupt)()) {
+  if (edges.size == 0) {
+    return;
+  }
+  const auto extent = endpoint_extent(layout, edges);
+  const auto hardware = std::max(1U, std::thread::hardware_concurrency());
+  const auto threads = std::clamp<std::size_t>(
+      requested_threads, 1, std::min<std::size_t>(hardware, edges.size));
+  int first_iteration = 0;
+  if (allow_grouping && edges.size >= grouping_min_edges) {
+    auto groups = group_edges(layout, edges, extent);
+    if (!groups.representatives.empty()) {
+      initialize_from_groups(layout, edges, extent, groups, paths, threads,
+                             check_interrupt);
+      first_iteration = shared_iterations;
+    }
+  }
+  if (first_iteration == 0) {
+    auto initialize = [&](std::size_t begin, std::size_t end) {
+      for (auto e = begin; e < end; ++e) {
+        initialize_path(paths, e, normalized_edge(layout, edges, e, extent));
+      }
+    };
+    pforr::parallel_for(edges.size, initialize, threads);
+  }
+
+  evolve_paths(
+      paths, edges.size, first_iteration, iterations, threads,
+      [](std::size_t) { return 1U; }, check_interrupt);
 
   auto restore = [&](std::size_t begin, std::size_t end) {
     for (auto i = begin; i < end; ++i) {
@@ -376,7 +532,7 @@ inline void route(Layout layout, Edges edges, PathColumns paths,
                    extent.ymin;
     }
   };
-  pforr::parallel_for(count, restore, threads);
+  pforr::parallel_for(edges.size * samples, restore, threads);
 }
 
 } // namespace vizier::hammer

@@ -20,7 +20,9 @@ Opacity is continuous unless \code{alpha_bins} is set to an integer of at
 least two. This rounds to the nearest equally spaced opacity level,
 including both endpoints, with ties rounded up. Set \code{n_threads} to the
 maximum number of routing threads. The default of 0 and a value of 1
-both run serially. Thread count does not affect the resulting paths.}
+both run serially. Thread count does not affect the resulting paths.
+The default \code{quality = "auto"} can group edges on large graphs.
+Set \code{quality = "full"} to route each edge individually for all 12 rounds.}
 
 \item{pc_axes}{If \code{TRUE}, the \code{coords} are replaced by the first
 two (unscaled) principal components, which should have the effect of
@@ -46,6 +48,16 @@ affect opacity. Drawing the result reuses the stored paths.
 Use the same coordinate rows and \code{pc_axes} setting in each plot.
 A display filter such as \code{top} hides whole paths.
 To route a different graph, subset the edges before preparing.
+
+With automatic quality, graphs with fewer than 20,000 edges after
+self-loop and duplicate removal use full routing. At or above that cutoff,
+Hammer bins endpoint positions into 256 cells per axis. Edges joining
+the same unordered pair of cells share a representative if the graph
+averages at least three edges per representative. Otherwise Hammer uses
+full routing. Each representative contributes its edge count to the
+density for the first eight rounds. Each original edge then inherits
+its representative's bend and gets four rounds of individual refinement.
+Grouping preserves the endpoints and can change the curve between them.
 
 Plotly uses one line trace per distinct displayed opacity. Set
 \code{alpha_bins = 4L} on a copy to limit that widget to four edge traces.
