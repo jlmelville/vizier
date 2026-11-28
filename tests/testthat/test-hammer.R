@@ -182,6 +182,28 @@ test_that("native Hammer paths match the reference at every thread count", {
   }
 })
 
+test_that("large Hammer graphs retain their endpoints at every thread count", {
+  i <- seq_len(201L)
+  xy <- cbind(cos(i), sin(2 * i))
+  pairs <- utils::combn(i, 2L)
+  spec <- list(
+    edges = data.frame(from = pairs[1L, ], to = pairs[2L, ]),
+    route = "hammer",
+    n_threads = 1L
+  )
+  serial <- prepare_overlay(xy, spec)
+  spec$n_threads <- 3L
+  expect_identical(prepare_overlay(xy, spec)$paths, serial$paths)
+  starts <- seq.int(1L, nrow(serial$paths), by = 50L)
+  ends <- starts + 49L
+  for (axis in seq_len(2L)) {
+    column <- serial$paths[[c("x", "y")[axis]]]
+    expect_true(all(is.finite(column)))
+    expect_equal(column[starts], xy[serial$edges$from, axis])
+    expect_equal(column[ends], xy[serial$edges$to, axis])
+  }
+})
+
 test_that("Hammer routes a graph with coincident integer coordinates", {
   xy <- matrix(7L, nrow = 3L, ncol = 2L)
   spec <- list(

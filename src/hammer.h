@@ -21,6 +21,9 @@ constexpr int samples = 50;
 constexpr int iterations = 12;
 constexpr int grid_size = 256;
 constexpr int cells = grid_size * grid_size;
+// At 256 x 256 the cost of rebuilding the field pays off on larger graphs.
+// Use one cutoff across thread counts so they all produce the same paths.
+constexpr std::size_t coefficient_min_edges = 20000;
 constexpr double padding = 0.05;
 
 struct Layout {
@@ -177,14 +180,63 @@ inline std::pair<double, double> density_gradient(const double *density,
               sample_cell(cell - grid_size, fx, fy)};
 }
 
-inline void update_path(double *x, double *y, const double *density,
+struct GradientCoefficients {
+  std::array<double, 2> origin, dx, dy, mixed;
+};
+
+inline void build_gradient_field(const double *density,
+                                 std::vector<GradientCoefficients> &field) {
+  auto gradient_at_node = [&](int cell) {
+    return std::array<double, 2>{density[cell + 1] - density[cell - 1],
+                                 density[cell + grid_size] -
+                                     density[cell - grid_size]};
+  };
+  for (int y = 1; y < grid_size - 2; ++y) {
+    for (int x = 1; x < grid_size - 2; ++x) {
+      const int cell = y * grid_size + x;
+      const auto top_left = gradient_at_node(cell);
+      const auto top_right = gradient_at_node(cell + 1);
+      const auto bottom_left = gradient_at_node(cell + grid_size);
+      const auto bottom_right = gradient_at_node(cell + grid_size + 1);
+      auto &coeff = field[cell];
+      coeff.origin = top_left;
+      for (int axis = 0; axis < 2; ++axis) {
+        coeff.dx[axis] = top_right[axis] - top_left[axis];
+        coeff.dy[axis] = bottom_left[axis] - top_left[axis];
+        coeff.mixed[axis] =
+            (bottom_right[axis] - bottom_left[axis]) - coeff.dx[axis];
+      }
+    }
+  }
+}
+
+inline std::pair<double, double>
+field_gradient(const GradientCoefficients *field, const double *density,
+               double x, double y) {
+  if (x < 1 || y < 1 || x >= grid_size - 2 || y >= grid_size - 2) {
+    return density_gradient(density, x, y);
+  }
+  const int col = static_cast<int>(x);
+  const int row = static_cast<int>(y);
+  const double fx = x - col;
+  const double fy = y - row;
+  const auto &c = field[row * grid_size + col];
+  // Differencing bilinear samples is also bilinear within an interior cell.
+  auto evaluate = [&](int axis) {
+    return (c.origin[axis] + fx * c.dx[axis]) +
+           fy * (c.dy[axis] + fx * c.mixed[axis]);
+  };
+  return {evaluate(0), evaluate(1)};
+}
+
+template <typename Gradient>
+inline void update_path(double *x, double *y, const Gradient &sample_gradient,
                         double bandwidth) {
   // Issue independent density reads before applying the vertex updates.
   constexpr int batch_size = 4;
   static_assert((samples - 2) % batch_size == 0);
   auto gradient = [&](int i) {
-    return density_gradient(density, x[i] * (grid_size - 1),
-                            y[i] * (grid_size - 1));
+    return sample_gradient(x[i] * (grid_size - 1), y[i] * (grid_size - 1));
   };
   auto move = [&](int i, const std::pair<double, double> &g) {
     const auto [gx, gy] = g;
@@ -265,6 +317,8 @@ inline void route(Layout layout, Edges edges, PathColumns paths,
   const auto count = edges.size * samples;
   std::vector<std::uint64_t> grids(threads * cells);
   std::vector<double> density(cells);
+  std::vector<GradientCoefficients> field(
+      edges.size >= coefficient_min_edges ? cells : 0);
   auto deposit = [&](std::size_t begin, std::size_t end, std::size_t chunk) {
     auto *hist = grids.data() + chunk * cells;
     auto cell = [](double value) {
@@ -287,18 +341,31 @@ inline void route(Layout layout, Edges edges, PathColumns paths,
     }
     gaussian_blur(density, bandwidth * grid_size, threads);
     std::fill(grids.begin(), grids.end(), 0);
-    auto update = [&](std::size_t begin, std::size_t end, std::size_t chunk) {
-      for (auto e = begin; e < end; ++e) {
-        update_path(paths.x + e * samples, paths.y + e * samples,
-                    density.data(), bandwidth);
-        // The next density field counts these same resampled vertices.
-        // Deposit while the path is still in this worker's cache.
-        if (iteration + 1 < iterations) {
-          deposit(e * samples, (e + 1) * samples, chunk);
+    // Choose the sampler once per iteration, outside the vertex loop.
+    auto advance = [&](const auto &gradient) {
+      auto update = [&](std::size_t begin, std::size_t end, std::size_t chunk) {
+        for (auto e = begin; e < end; ++e) {
+          update_path(paths.x + e * samples, paths.y + e * samples, gradient,
+                      bandwidth);
+          // The next density field counts these same resampled vertices.
+          // Deposit while the path is still in this worker's cache.
+          if (iteration + 1 < iterations) {
+            deposit(e * samples, (e + 1) * samples, chunk);
+          }
         }
-      }
+      };
+      pforr::parallel_for_indexed(edges.size, update, threads);
     };
-    pforr::parallel_for_indexed(edges.size, update, threads);
+    if (field.empty()) {
+      advance([&](double x, double y) {
+        return density_gradient(density.data(), x, y);
+      });
+    } else {
+      build_gradient_field(density.data(), field);
+      advance([&](double x, double y) {
+        return field_gradient(field.data(), density.data(), x, y);
+      });
+    }
   }
 
   auto restore = [&](std::size_t begin, std::size_t end) {

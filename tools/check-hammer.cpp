@@ -64,6 +64,8 @@ bool check_density_gradient() {
   for (int i = 0; i < hammer::cells; ++i) {
     density[i] = (i % 37) * 1.25 + (i % 997) / 41.0;
   }
+  std::vector<hammer::GradientCoefficients> field(hammer::cells);
+  hammer::build_gradient_field(density.data(), field);
   std::vector<double> probes{-1.25, 0.125, 1.25, 27.875, 254.75, 256.25};
   for (int i = 0; i < hammer::grid_size; ++i) {
     const double v = i;
@@ -73,6 +75,15 @@ bool check_density_gradient() {
   for (double x : probes) {
     for (double y : probes) {
       const auto [gx, gy] = hammer::density_gradient(density.data(), x, y);
+      const auto [cached_x, cached_y] =
+          hammer::field_gradient(field.data(), density.data(), x, y);
+      const bool interior = x >= 1 && y >= 1 && x < hammer::grid_size - 2 &&
+                            y < hammer::grid_size - 2;
+      const double tolerance = interior ? 1e-11 : 0.0;
+      if (!(std::abs(cached_x - gx) <= tolerance &&
+            std::abs(cached_y - gy) <= tolerance)) {
+        return false;
+      }
       if (gx != hammer::sample_density(density.data(), x + 1, y) -
                     hammer::sample_density(density.data(), x - 1, y) ||
           gy != hammer::sample_density(density.data(), x, y + 1) -

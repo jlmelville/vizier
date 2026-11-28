@@ -3,7 +3,9 @@
 - Hammer edge bundling now runs in vizier. To prepare large graphs in parallel, add
   `n_threads = 4L` to the Hammer specification. Thread counts produce the same paths.
   Preparation uses less memory and no longer requires igraph or edgebundle. The router reuses
-  neighboring density samples and counts each resampled path while it is still in cache.
+  neighboring density samples and counts each resampled path while it is still in cache. For graphs
+  with at least 20,000 edges, it caches the coefficients of the density gradient. This can introduce
+  rounding differences from earlier versions.
 
 # vizier 0.7.0
 
