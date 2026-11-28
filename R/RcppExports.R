@@ -5,3 +5,7 @@ hammer_paths <- function(coords, from, to, edge_id, n_threads, allow_grouping) {
     .Call(`_vizier_hammer_paths`, coords, from, to, edge_id, n_threads, allow_grouping)
 }
 
+ordered_overlay_edges <- function(from, to, n) {
+    .Call(`_vizier_ordered_overlay_edges`, from, to, n)
+}
+

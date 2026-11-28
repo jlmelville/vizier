@@ -25,9 +25,22 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// ordered_overlay_edges
+bool ordered_overlay_edges(const Rcpp::IntegerVector& from, const Rcpp::IntegerVector& to, int n);
+RcppExport SEXP _vizier_ordered_overlay_edges(SEXP fromSEXP, SEXP toSEXP, SEXP nSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type from(fromSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type to(toSEXP);
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    rcpp_result_gen = Rcpp::wrap(ordered_overlay_edges(from, to, n));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_vizier_hammer_paths", (DL_FUNC) &_vizier_hammer_paths, 6},
+    {"_vizier_ordered_overlay_edges", (DL_FUNC) &_vizier_ordered_overlay_edges, 3},
     {NULL, NULL, 0}
 };
 

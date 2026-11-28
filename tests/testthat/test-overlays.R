@@ -64,3 +64,20 @@ test_that("plotters validate endpoint IDs against original coordinate rows", {
     "observation count"
   )
 })
+
+test_that("sparse column order preserves IDs and falls back for irregular edges", {
+  edges <- data.frame(from = c(1L, 2L, 1L), to = c(3L, 3L, 4L))
+  keep <- rep(TRUE, 4)
+  pairs <- function(x, visible = keep) vizier:::overlay_pairs(x, 4L, visible)
+  expect_identical(pairs(edges), transform(edges, edge_id = 1:3))
+  expect_identical(pairs(edges, c(TRUE, FALSE, TRUE, TRUE))$edge_id, c(1L, 3L))
+
+  # A reversed duplicate after a loop must retain its earliest input ID.
+  mixed <- rbind(edges[3L, ], c(2L, 2L), c(3L, 1L), edges)
+  found <- pairs(mixed)
+  expect_identical(found$edge_id, c(1L, 3L, 5L))
+  expect_identical(found$from, c(1L, 1L, 2L))
+  expect_identical(found$to, c(4L, 3L, 3L))
+  expect_error(pairs(transform(edges, from = c(1L, 2L, NA_integer_))), "'from'")
+  expect_error(pairs(transform(edges, to = c(3L, 3L, 5L))), "'to'")
+})

@@ -131,6 +131,9 @@ test_that("weight mapping validates, clips and rounds at draw time", {
   spec$edges <- data.frame(from = integer(), to = integer(), weight = numeric())
   hammer <- prepare_overlay(fixture$xy, spec)
   expect_equal(nrow(hammer$paths), 0L)
+  spec$alpha_bins <- 1L
+  expect_error(prepare_overlay(fixture$xy, spec), "alpha_bins")
+  spec$alpha_bins <- NULL
   spec$edges$weight <- NULL
   expect_error(prepare_overlay(fixture$xy, spec), "weight")
   spec$alpha <- NULL

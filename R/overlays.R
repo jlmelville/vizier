@@ -174,6 +174,17 @@ overlay_pairs <- function(overlays, n, keep) {
   if (!is.null(dim(from)) || !is.null(dim(to))) {
     stop("Edge endpoint columns must be vectors of row IDs.", call. = FALSE)
   }
+  # The upper triangle of a sparse graph already has one row per edge.
+  if (
+    is.integer(from) &&
+      is.null(attributes(from)) &&
+      is.integer(to) &&
+      is.null(attributes(to)) &&
+      isTRUE(all(keep)) &&
+      ordered_overlay_edges(from, to, n)
+  ) {
+    return(data.frame(from = from, to = to, edge_id = seq_along(from)))
+  }
   validate_edge_ids(from, n, "from")
   validate_edge_ids(to, n, "to")
   visible <- from != to & keep[from] & keep[to]

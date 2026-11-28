@@ -102,7 +102,7 @@ prepare_hammer <- function(coords, overlay, pc_axes) {
     edges$weight <- input[edges$edge_id, , drop = FALSE][["weight"]]
   }
   overlay$edges <- edges
-  overlay_alpha(overlay)
+  overlay_alpha(overlay, validate_only = TRUE)
   overlay$coords <- coords
   overlay$pc_axes <- pc_axes
   n_threads <- overlay[["n_threads"]]
@@ -131,10 +131,13 @@ prepare_hammer <- function(coords, overlay, pc_axes) {
   structure(overlay, class = "vizier_overlay")
 }
 
-overlay_alpha <- function(overlay) {
+overlay_alpha <- function(overlay, validate_only = FALSE) {
   edges <- overlay$edges
   alpha <- overlay[["alpha"]]
   if (is.null(alpha)) {
+    if (validate_only) {
+      return(invisible(NULL))
+    }
     return(rep(0.25, nrow(edges)))
   }
   if (
@@ -178,18 +181,22 @@ overlay_alpha <- function(overlay) {
       call. = FALSE
     )
   }
-  t <- pmin(1, pmax(0, (edges$weight - limits[1]) / diff(limits)))
   bins <- overlay[["alpha_bins"]]
-  if (!is.null(bins)) {
-    if (
-      !is.numeric(bins) ||
+  if (
+    !is.null(bins) &&
+      (!is.numeric(bins) ||
         length(bins) != 1L ||
         !is.finite(bins) ||
         bins < 2 ||
-        bins != trunc(bins)
-    ) {
-      stop("'alpha_bins' must be an integer of at least two.", call. = FALSE)
-    }
+        bins != trunc(bins))
+  ) {
+    stop("'alpha_bins' must be an integer of at least two.", call. = FALSE)
+  }
+  if (validate_only) {
+    return(invisible(NULL))
+  }
+  t <- pmin(1, pmax(0, (edges$weight - limits[1]) / diff(limits)))
+  if (!is.null(bins)) {
     t <- floor(t * (bins - 1) + 0.5) / (bins - 1)
   }
   range[1] + t * diff(range)

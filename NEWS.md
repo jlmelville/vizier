@@ -10,6 +10,8 @@
   paths can share the first eight rounds if each representative covers at least three edges on
   average.
   Set `quality = "full"` in the overlay specification to route each edge individually throughout.
+  Preparation now reuses each representative's bend and skips sorting edges already in sparse
+  matrix order.
 
 # vizier 0.7.0
 

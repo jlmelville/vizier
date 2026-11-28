@@ -9,10 +9,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <stdexcept>
 #include <thread>
 #include <tuple>
-#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -312,8 +312,16 @@ inline Endpoints normalized_edge(Layout layout, Edges edges, std::size_t edge,
   return {point(edges.from[edge]), point(edges.to[edge])};
 }
 
+inline constexpr auto sample_fractions = [] {
+  std::array<double, samples> fractions{};
+  for (int i = 0; i < samples; ++i) {
+    fractions[i] = static_cast<double>(i) / (samples - 1);
+  }
+  return fractions;
+}();
+
 inline Point straight_point(Endpoints ends, int sample) {
-  const double t = static_cast<double>(sample) / (samples - 1);
+  const double t = sample_fractions[sample];
   return {ends.from.x + t * (ends.to.x - ends.from.x),
           ends.from.y + t * (ends.to.y - ends.from.y)};
 }
@@ -342,6 +350,54 @@ struct EdgeGroups {
   std::vector<Membership> members;
 };
 
+// Each slot stores the cell-pair key and its one-based representative ID.
+// Zero is empty. Unordered pairs of two 16-bit cell IDs fit in 32 bits,
+// as does the number of distinct pairs. IDs follow input order across rehashes.
+class GroupIndex {
+public:
+  GroupIndex() : slots_(16) {}
+
+  std::size_t find_or_insert(std::uint32_t key, std::size_t next_id) {
+    auto pos = position(slots_, key);
+    if (slots_[pos] != 0) {
+      return static_cast<std::uint32_t>(slots_[pos]) - 1;
+    }
+    // Grow on insertion so repeated edges cost no additional slots.
+    if (next_id >= slots_.size() - slots_.size() / 4) {
+      std::vector<std::uint64_t> grown(2 * slots_.size());
+      for (const auto entry : slots_) {
+        if (entry != 0) {
+          grown[position(grown, static_cast<std::uint32_t>(entry >> 32))] =
+              entry;
+        }
+      }
+      slots_.swap(grown);
+      pos = position(slots_, key);
+    }
+    slots_[pos] = (static_cast<std::uint64_t>(key) << 32) | (next_id + 1);
+    return next_id;
+  }
+
+private:
+  static_assert(group_bins <= 256);
+  std::vector<std::uint64_t> slots_;
+
+  static std::size_t position(const std::vector<std::uint64_t> &slots,
+                              std::uint32_t key) {
+    // Mix both endpoint cells before indexing a power-of-two table.
+    auto hash = key ^ (key >> 16);
+    hash *= 0x7feb352dU;
+    hash ^= hash >> 15;
+    const auto mask = slots.size() - 1;
+    auto pos = hash & mask;
+    while (slots[pos] != 0 &&
+           static_cast<std::uint32_t>(slots[pos] >> 32) != key) {
+      pos = (pos + 1) & mask;
+    }
+    return pos;
+  }
+};
+
 inline EdgeGroups group_edges(Layout layout, Edges edges, Extent extent) {
   auto cell = [](Point p) {
     return static_cast<std::uint32_t>(p.y * group_bins) * group_bins +
@@ -349,7 +405,7 @@ inline EdgeGroups group_edges(Layout layout, Edges edges, Extent extent) {
   };
   EdgeGroups groups;
   groups.members.reserve(edges.size);
-  std::unordered_map<std::uint32_t, std::size_t> by_pair;
+  GroupIndex by_pair;
   for (std::size_t e = 0; e < edges.size; ++e) {
     auto ends = normalized_edge(layout, edges, e, extent);
     auto from = cell(ends.from), to = cell(ends.to);
@@ -361,15 +417,13 @@ inline EdgeGroups group_edges(Layout layout, Edges edges, Extent extent) {
       std::swap(ends.from, ends.to);
     }
     const auto key = from * (group_bins * group_bins) + to;
-    const auto [entry, added] =
-        by_pair.try_emplace(key, groups.representatives.size());
-    if (added) {
-      if (by_pair.size() > edges.size / 3) {
+    const auto id = by_pair.find_or_insert(key, groups.representatives.size());
+    if (id == groups.representatives.size()) {
+      if (id >= edges.size / 3) {
         return {};
       }
       groups.representatives.emplace_back();
     }
-    const auto id = entry->second;
     auto &r = groups.representatives[id];
     ++r.count;
     r.ends.from.x += ends.from.x;
@@ -391,7 +445,8 @@ template <typename Multiplicity>
 inline void evolve_paths(PathColumns paths, std::size_t n_paths,
                          int first_iteration, int end_iteration,
                          std::size_t threads, const Multiplicity &multiplicity,
-                         void (*check_interrupt)()) {
+                         void (*check_interrupt)(),
+                         const Extent *output_extent = nullptr) {
   std::vector<std::uint64_t> grids(threads * cells);
   std::vector<double> density(cells);
   std::vector<GradientCoefficients> field(
@@ -436,6 +491,16 @@ inline void evolve_paths(PathColumns paths, std::size_t n_paths,
           // Deposit while the path is still in this worker's cache.
           if (iteration + 1 < end_iteration) {
             deposit(e, grids.data() + chunk * cells);
+          } else if (output_extent != nullptr) {
+            // Restore the final edge while its coordinates are still in cache.
+            for (auto i = e * samples; i < (e + 1) * samples; ++i) {
+              paths.x[i] = (paths.x[i] - padding) / (1 - 2 * padding) *
+                               output_extent->span +
+                           output_extent->xmin;
+              paths.y[i] = (paths.y[i] - padding) / (1 - 2 * padding) *
+                               output_extent->span +
+                           output_extent->ymin;
+            }
           }
         }
       };
@@ -459,16 +524,33 @@ inline void initialize_from_groups(Layout layout, Edges edges, Extent extent,
                                    std::size_t threads,
                                    void (*check_interrupt)()) {
   const auto &reps = groups.representatives;
-  std::vector<double> x(reps.size() * samples), y(x.size());
-  PathColumns shared{x.data(), y.data()};
-  for (std::size_t g = 0; g < reps.size(); ++g) {
-    initialize_path(shared, g, reps[g].ends);
-  }
+  // initialize_path writes every coordinate in the worker that owns it.
+  const auto count = reps.size() * samples;
+  std::unique_ptr<double[]> x(new double[count]), y(new double[count]);
+  PathColumns shared{x.get(), y.get()};
+  auto initialize = [&](std::size_t begin, std::size_t end) {
+    for (auto g = begin; g < end; ++g) {
+      initialize_path(shared, g, reps[g].ends);
+    }
+  };
+  pforr::parallel_for(reps.size(), initialize, threads);
   evolve_paths(
       shared, reps.size(), 0, shared_iterations, threads,
       [&](std::size_t g) { return reps[g].count; }, check_interrupt);
 
-  // Transfer the bend relative to the representative's straight line.
+  // Compute the displacement from each representative's straight line once.
+  auto displacements = [&](std::size_t begin, std::size_t end) {
+    for (auto g = begin; g < end; ++g) {
+      for (int j = 1; j < samples - 1; ++j) {
+        const auto point = straight_point(reps[g].ends, j);
+        const auto k = g * samples + j;
+        shared.x[k] -= point.x;
+        shared.y[k] -= point.y;
+      }
+    }
+  };
+  pforr::parallel_for(reps.size(), displacements, threads);
+
   // Each original edge keeps its own endpoints and orientation.
   auto expand = [&](std::size_t begin, std::size_t end) {
     for (auto e = begin; e < end; ++e) {
@@ -480,16 +562,21 @@ inline void initialize_from_groups(Layout layout, Edges edges, Extent extent,
       for (int i = 1; i < samples - 1; ++i) {
         const int j = reversed ? samples - 1 - i : i;
         const auto p = straight_point(ends, i);
-        const auto q = straight_point(reps[group].ends, j);
         const auto k = group * samples + j;
-        paths.x[first + i] = p.x + (shared.x[k] - q.x);
-        paths.y[first + i] = p.y + (shared.y[k] - q.y);
+        paths.x[first + i] = p.x + shared.x[k];
+        paths.y[first + i] = p.y + shared.y[k];
       }
       paths.x[first + samples - 1] = ends.to.x;
       paths.y[first + samples - 1] = ends.to.y;
     }
   };
   pforr::parallel_for(edges.size, expand, threads);
+}
+
+inline std::size_t worker_count(std::size_t requested, std::size_t edges) {
+  const auto hardware = std::max(1U, std::thread::hardware_concurrency());
+  return std::max<std::size_t>(
+      1, std::min({requested, edges, static_cast<std::size_t>(hardware)}));
 }
 
 inline void route(Layout layout, Edges edges, PathColumns paths,
@@ -499,9 +586,7 @@ inline void route(Layout layout, Edges edges, PathColumns paths,
     return;
   }
   const auto extent = endpoint_extent(layout, edges);
-  const auto hardware = std::max(1U, std::thread::hardware_concurrency());
-  const auto threads = std::clamp<std::size_t>(
-      requested_threads, 1, std::min<std::size_t>(hardware, edges.size));
+  const auto threads = worker_count(requested_threads, edges.size);
   int first_iteration = 0;
   if (allow_grouping && edges.size >= grouping_min_edges) {
     auto groups = group_edges(layout, edges, extent);
@@ -522,17 +607,7 @@ inline void route(Layout layout, Edges edges, PathColumns paths,
 
   evolve_paths(
       paths, edges.size, first_iteration, iterations, threads,
-      [](std::size_t) { return 1U; }, check_interrupt);
-
-  auto restore = [&](std::size_t begin, std::size_t end) {
-    for (auto i = begin; i < end; ++i) {
-      paths.x[i] = (paths.x[i] - padding) / (1 - 2 * padding) * extent.span +
-                   extent.xmin;
-      paths.y[i] = (paths.y[i] - padding) / (1 - 2 * padding) * extent.span +
-                   extent.ymin;
-    }
-  };
-  pforr::parallel_for(edges.size * samples, restore, threads);
+      [](std::size_t) { return 1U; }, check_interrupt, &extent);
 }
 
 } // namespace vizier::hammer
