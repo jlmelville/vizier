@@ -42,6 +42,7 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="vizier-development-version">vizier (development version)<a class="anchor" aria-label="anchor" href="#vizier-development-version"></a></h2>
 <ul><li>Hammer edge bundling now runs in vizier. To prepare large graphs in parallel, add <code>n_threads = 4L</code> to the Hammer specification. Thread counts produce the same paths. Preparation uses less memory and no longer requires igraph or edgebundle. The router reuses neighboring density samples and counts each resampled path while it is still in cache. For graphs with at least 20,000 edges, it caches the coefficients of the density gradient. This can introduce rounding differences from earlier versions.</li>
+<li>Hammer overlays now default to <code>quality = "auto"</code>. On graphs with at least 20,000 distinct edges, paths can share the first eight rounds if each representative covers at least three edges on average. Set <code>quality = "full"</code> in the overlay specification to route each edge individually throughout.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.7.0" id="vizier-070">vizier 0.7.0<a class="anchor" aria-label="anchor" href="#vizier-070"></a></h2>
