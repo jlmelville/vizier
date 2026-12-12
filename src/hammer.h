@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -450,6 +451,31 @@ inline EdgeGroups group_edges(Layout layout, Edges edges, Extent extent) {
   return groups;
 }
 
+template <typename Update>
+inline void schedule_path_updates(std::size_t n_paths, std::size_t threads,
+                                  Update &update) {
+  constexpr std::size_t block = 128;
+  // Keep even slices until there are enough blocks to balance the work.
+  if (threads == 1 || n_paths / threads < 8 * block) {
+    pforr::parallel_for_indexed(n_paths, update, threads);
+    return;
+  }
+
+  // Each worker keeps its own integer histogram across blocks. The counter
+  // only assigns disjoint paths. The join makes all updates visible.
+  std::atomic<std::size_t> next{0};
+  auto claim = [&](std::size_t, std::size_t, std::size_t worker) {
+    for (;;) {
+      const auto begin = next.fetch_add(block, std::memory_order_relaxed);
+      if (begin >= n_paths) {
+        return;
+      }
+      update(begin, std::min(begin + block, n_paths), worker);
+    }
+  };
+  pforr::parallel_for_indexed(threads, claim, threads);
+}
+
 template <typename Multiplicity>
 inline void evolve_paths(PathColumns paths, std::size_t n_paths,
                          int first_iteration, int end_iteration,
@@ -502,7 +528,7 @@ inline void evolve_paths(PathColumns paths, std::size_t n_paths,
           }
         }
       };
-      pforr::parallel_for_indexed(n_paths, update, threads);
+      schedule_path_updates(n_paths, threads, update);
     };
     if (field.empty()) {
       advance([&](double x, double y) {

@@ -1,4 +1,4 @@
-# vizier (development version)
+# vizier 0.8.0
 
 - Numeric strings such as `"1"` and `"9"` are category labels. A named palette
   on a direct factor or character vector also maps labels that are color names.
@@ -13,17 +13,15 @@
   detours on short edges, each sample can move at most a quarter of the endpoint
   distance from its straight-line position. Prepare saved overlays again to get
   the new paths. Drawing prepared overlays and selecting ranks use less memory.
-
-- Hammer edge bundling now runs in vizier. To prepare large graphs in parallel, add
-  `n_threads = 4L` to the Hammer specification. Thread counts produce the same paths.
-  Preparation uses less memory and no longer requires igraph or edgebundle. The router reuses
-  neighboring density samples and counts each resampled path while it is still in cache. For graphs
-  with at least 20,000 edges, it caches the coefficients of the density gradient. This can introduce
-  rounding differences from earlier versions.
+- Hammer edge bundling now runs in vizier, uses less memory and no longer requires
+  igraph or edgebundle. Building vizier from source requires a C++17 compiler.
+- To prepare graphs in parallel, add `n_threads = 4L` to the Hammer specification.
+  On large graphs, workers pick up more paths as they finish. Thread counts
+  produce the same paths. On graphs with at least 20,000 edges, caching the
+  gradient coefficients can introduce rounding differences from earlier versions.
 - Hammer overlays now default to `quality = "auto"`. On graphs with at least 20,000 distinct edges,
   paths can share the first eight rounds if each representative covers at least three edges on
-  average.
-  Set `quality = "full"` in the overlay specification to route each edge individually throughout.
+  average. Set `quality = "full"` to route each edge individually throughout.
   Preparation now reuses each representative's bend and skips sorting edges already in sparse
   matrix order.
 

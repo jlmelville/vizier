@@ -136,6 +136,30 @@ bool check_grouped_initialization() {
   return true;
 }
 
+bool check_path_scheduling() {
+  namespace hammer = vizier::hammer;
+  // Three workers, eight blocks each and a final block of just one path.
+  constexpr std::size_t count = 3 * 8 * 128 + 1;
+  auto run = [](std::size_t threads) {
+    std::vector<double> coords(2 * count * hammer::samples);
+    hammer::PathColumns paths{coords.data(), coords.data() + coords.size() / 2};
+    for (std::size_t e = 0; e < count; ++e) {
+      const double t = static_cast<double>(e) / count;
+      hammer::initialize_path(paths, e,
+                              {{0.1, 0.2 + 0.5 * t}, {0.9, 0.7 - 0.25 * t}});
+    }
+    // Vary the multiplicities and let subsequent rounds consume the deposits.
+    hammer::evolve_paths(
+        paths, count, 0, 3, threads, [](std::size_t e) { return 1 + e % 7; },
+        [] {});
+    return coords;
+  };
+  const auto serial = run(1);
+  const auto parallel = run(3);
+  return std::memcmp(serial.data(), parallel.data(),
+                     serial.size() * sizeof(double)) == 0;
+}
+
 bool check_density_gradient() {
   namespace hammer = vizier::hammer;
   std::vector<double> density(hammer::cells);
@@ -176,7 +200,8 @@ bool check_density_gradient() {
 
 int main() {
   if (!check_gaussian_blur() || !check_density_gradient() ||
-      !check_group_index() || !check_grouped_initialization()) {
+      !check_group_index() || !check_grouped_initialization() ||
+      !check_path_scheduling()) {
     return EXIT_FAILURE;
   }
   namespace hammer = vizier::hammer;
