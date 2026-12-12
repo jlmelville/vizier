@@ -89,19 +89,18 @@ suitable vector of colors. Ignored if <code>colors</code> is provided.</p></dd>
 
 
 <dt id="arg-colors">colors<a class="anchor" aria-label="anchor" href="#arg-colors"></a></dt>
-<dd><p>Vector containing colors for each coordinate.</p></dd>
+<dd><p>A single color or one color per observation.</p></dd>
 
 
 <dt id="arg-color-scheme">color_scheme<a class="anchor" aria-label="anchor" href="#arg-color-scheme"></a></dt>
-<dd><p>A color scheme. See Details. Ignored if <code>colors</code>
-is specified.</p></dd>
+<dd><p>A palette name, function, or color vector as described
+in <code><a href="embed_plot.html">embed_plot()</a></code>. Ignored if <code>colors</code> is specified.</p></dd>
 
 
 <dt id="arg-num-colors">num_colors<a class="anchor" aria-label="anchor" href="#arg-num-colors"></a></dt>
-<dd><p>Number of distinct colors to use in the palette, when
-<code>x</code> is a numeric vector, on the assumption that the palette is continuous
-(which it probably should be). Ignored if <code>x</code> is not a numeric vector. If
-set to <code>NULL</code>, it will be set to <code>length(x)</code>.</p></dd>
+<dd><p>Palette size for a numeric <code>x</code>. Use <code>NULL</code> for
+<code>length(x)</code>. Base graphics uses these colors directly. Continuous ggplot2
+scales and Plotly markers interpolate between them.</p></dd>
 
 
 <dt id="arg-alpha-scale">alpha_scale<a class="anchor" aria-label="anchor" href="#arg-alpha-scale"></a></dt>
@@ -122,7 +121,7 @@ if there is some external absolute scale that should be used. Ignored if
 then any value that lies outside the <code>limits</code> is clipped to the limiting
 values. If <code>tooltip = NULL</code> then the original values will be preserved in
 the tooltip. If <code>clip_limit_values = FALSE</code>, then values outside the
-<code>limits</code> will be shown in the "missing" color.</p></dd>
+<code>limits</code> will be hidden.</p></dd>
 
 
 <dt id="arg-title">title<a class="anchor" aria-label="anchor" href="#arg-title"></a></dt>
@@ -130,8 +129,7 @@ the tooltip. If <code>clip_limit_values = FALSE</code>, then values outside the
 
 
 <dt id="arg-show-legend">show_legend<a class="anchor" aria-label="anchor" href="#arg-show-legend"></a></dt>
-<dd><p>If <code>TRUE</code>, display a categorical legend or numeric
-colorbar when a suitable value is provided as <code>x</code> (or one can be found).</p></dd>
+<dd><p>Show a categorical legend or numeric marker colorbar.</p></dd>
 
 
 <dt id="arg-cex">cex<a class="anchor" aria-label="anchor" href="#arg-cex"></a></dt>
@@ -157,8 +155,8 @@ units on the X and Y axes.</p></dd>
 
 
 <dt id="arg-pc-axes">pc_axes<a class="anchor" aria-label="anchor" href="#arg-pc-axes"></a></dt>
-<dd><p>If <code>TRUE</code>, the <code>coords</code> are replaced by the
-first two (unscaled) principal components, which should have the effect of
+<dd><p>If <code>TRUE</code>, the <code>coords</code> are replaced by the first
+two (unscaled) principal components, which should have the effect of
 rotating the data (with a potential reflection) so the main variance aligns
 along the X-axis. Should not have any other scaling effect.</p></dd>
 
@@ -206,47 +204,19 @@ of edge traces.</p></dd>
 
 </dl></div>
     <div class="section level2">
+    <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
+    <p>A Plotly widget.</p>
+    </div>
+    <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>This will open a web browser if you are using the R CLI. In RStudio, it
-will put the plot in RStudio's Plots tab.</p>
+    <p>Printing the widget displays the plot in a web browser or the RStudio
+Viewer pane.</p>
 <p>More information on plotly is available at its website,
 <a href="https://plotly.com/r/" class="external-link">https://plotly.com/r/</a>.</p>
-<p>The <code>x</code> argument can be used to provide a suitable vector of colors
-from either a data frame or vector.</p>
-<p>If a data frame is provided, then a vector of colors will be looked for. If
-it's present, it will be used as the <code>colors</code> argument directly.
-Otherwise, a factor column will be looked for, and each level will be mapped
-to a different color. Otherwise, one color will be used for each point. If
-more than one column of a type is found in the data frame, the last one
-encountered is used.</p>
-<p>If a vector is provided, a similar procedure to the data frame is used when
-mapping from its content to a vector of colors. Additionally, a numeric vector
-can be provided, which will be linearly mapped to a color scheme.</p>
-<p>The <code>color_scheme</code> parameter can be one of:</p><ul><li><p>A palette function that takes an integer <code>n</code> and returns a vector of colors,
-e.g. <code><a href="https://rdrr.io/r/grDevices/palettes.html" class="external-link">grDevices::rainbow()</a></code>. For some other applicable functions, see the
-<code>Palettes</code> help page in the <code>grDevices</code> package (e.g. by running the
-<code><a href="https://rdrr.io/r/grDevices/palettes.html" class="external-link">?rainbow</a></code> command).</p></li>
-<li><p>A vector of colors making up a custom color scheme of your own devising,
-e.g. <code>c("red", "green", "blue")</code>. There must be at least two colors in the
-list.</p></li>
-<li><p>The name of a color scheme provided by the
-<a href="https://cran.r-project.org/package=paletteer" class="external-link">paletteer</a> package, in the
-form <code>"package::palette"</code>. Some examples include
-<code>"dutchmasters::milkmaid"</code>, <code>"cartography::green.pal"</code>,
-<code>"viridis::inferno"</code> and <code>"RColorBrewer::Dark2"</code>. If more colors are
-required than supported by the color scheme, interpolation will be used to
-create the required number of colors.</p></li>
-</ul><p>Numeric vectors use a sequential HCL Viridis palette by default. Factor and
-directly supplied character vectors use the built-in <code>"Polychrome 36"</code>
-palette in stable order when available, and an HCL Dynamic palette otherwise.
-If <code>x</code> is omitted, the same categorical palette rule assigns one color per
-row. Data-frame character columns remain eligible only when they are
-conservatively factor-like, so identifier columns are not inferred as
-categories.</p>
-<p>A fully named <code>color_scheme</code> vector maps observed category values by name;
-extra entries are ignored and missing entries are an error. <code>rev = TRUE</code>
-reverses generated palettes or continuous scales before mapping them to rows,
-but does not reorder explicit per-observation colors.</p>
+<p>See <code><a href="embed_plot.html">embed_plot()</a></code> for color selection and palette options. Numeric markers
+use an interpolated scale and an optional colorbar. Numeric text uses the
+palette colors directly without a colorbar. Missing colors hide points and
+labels while retaining the coordinate extent and graph edges.</p>
     </div>
 
     <div class="section level2">

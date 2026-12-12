@@ -95,15 +95,14 @@ suitable vector of colors. Ignored if <code>colors</code> is provided.</p></dd>
 
 
 <dt id="arg-color-scheme">color_scheme<a class="anchor" aria-label="anchor" href="#arg-color-scheme"></a></dt>
-<dd><p>A color scheme. See Details. Ignored if <code>colors</code>
-is specified.</p></dd>
+<dd><p>A palette name, function, or color vector as described
+in <code>embed_plot()</code>. Ignored if <code>colors</code> is specified.</p></dd>
 
 
 <dt id="arg-num-colors">num_colors<a class="anchor" aria-label="anchor" href="#arg-num-colors"></a></dt>
-<dd><p>Number of distinct colors to use in the palette, when
-<code>x</code> is a numeric vector, on the assumption that the palette is continuous
-(which it probably should be). Ignored if <code>x</code> is not a numeric vector. If
-set to <code>NULL</code>, it will be set to <code>length(x)</code>.</p></dd>
+<dd><p>Palette size for a numeric <code>x</code>. Use <code>NULL</code> for
+<code>length(x)</code>. Base graphics uses these colors directly. Continuous ggplot2
+scales and Plotly markers interpolate between them.</p></dd>
 
 
 <dt id="arg-alpha-scale">alpha_scale<a class="anchor" aria-label="anchor" href="#arg-alpha-scale"></a></dt>
@@ -122,11 +121,13 @@ if there is some external absolute scale that should be used. Ignored if
 <dt id="arg-top">top<a class="anchor" aria-label="anchor" href="#arg-top"></a></dt>
 <dd><p>If not <code>NULL</code>, only this many finite values from a directly
 supplied numeric <code>x</code> are displayed. Values are selected in decreasing order
-with existing row order breaking ties.</p></dd>
+with existing row order breaking ties. Base graphics frames all rows,
+while ggplot2 frames the selected rows. Set <code>xlim</code> and <code>ylim</code> for a
+common view.</p></dd>
 
 
 <dt id="arg-cex">cex<a class="anchor" aria-label="anchor" href="#arg-cex"></a></dt>
-<dd><p>Size of the points. Ignored if <code>text</code> is provided.</p></dd>
+<dd><p>Size multiplier for points or text.</p></dd>
 
 
 <dt id="arg-title">title<a class="anchor" aria-label="anchor" href="#arg-title"></a></dt>
@@ -213,18 +214,17 @@ specification or the reusable result of <code><a href="prepare_overlay.html">pre
 </dl></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The <code>x</code> argument can be used to provide a suitable vector of colors
-from either a data frame or vector.</p>
-<p>If a data frame is provided, then a vector of colors will be looked for. If
-it's present, it will be used as the <code>colors</code> argument directly.
-Otherwise, a factor column will be looked for, and each level will be mapped
-to a different color. Otherwise, one color will be used for each point. If
-more than one column of a type is found in the data frame, the last one
-encountered is used.</p>
-<p>If a vector is provided, a similar procedure to the data frame is used when
-mapping from its content to a vector of colors. Additionally, a numeric
-vector can be provided, which will be linearly mapped to a color scheme.</p>
-<p>The <code>color_scheme</code> parameter can be one of:</p><ul><li><p>A palette function that takes an integer <code>n</code> and returns a vector of colors,
+    <p>Use <code>colors</code> to specify literal colors. Otherwise, a numeric <code>x</code> uses a
+continuous scale. Factor and character vectors supply categories, including
+numeric labels such as <code>"1"</code> and <code>"9"</code>. If all observed values are R color
+names or hex codes, they supply literal colors instead. To treat color
+names as labels, pass the vector directly with a fully named <code>color_scheme</code>.
+Empty category labels are treated as missing.</p>
+<p>For a data frame, Vizier looks first for a column of literal colors, then
+a factor with observed values, then a character column with at least two
+distinct observed values and at least one repeat. Within each type the
+last suitable column wins. If none qualifies, Vizier colors by row.</p>
+<p>The <code>color_scheme</code> parameter can be one of:</p><ul><li><p>A palette function that takes an integer <code>n</code> and returns exactly <code>n</code> colors,
 e.g. <code><a href="https://rdrr.io/r/grDevices/palettes.html" class="external-link">grDevices::rainbow()</a></code>. For some other applicable functions, see the
 <code>Palettes</code> help page in the <code>grDevices</code> package (e.g. by running the
 <code><a href="https://rdrr.io/r/grDevices/palettes.html" class="external-link">?rainbow</a></code> command).</p></li>
@@ -242,15 +242,11 @@ Some examples include <code>"Okabe-Ito"</code>, <code>"Tableau 10"</code> and <c
 <code><a href="https://rdrr.io/r/grDevices/palette.html" class="external-link">grDevices::palette.pals()</a></code> for the list of possible names. Note that this
 function is not available prior to R 4.0. For more details, see
 <a href="https://developer.r-project.org/Blog/public/2019/11/21/a-new-palette-for-r/index.html" class="external-link">https://developer.r-project.org/Blog/public/2019/11/21/a-new-palette-for-r/index.html</a>.</p></li>
-</ul><p>Numeric vectors use a sequential HCL Viridis palette by default. Factor and
-directly supplied character vectors use the built-in <code>"Polychrome 36"</code>
-palette in stable order when available, and an HCL Dynamic palette otherwise.
-If <code>x</code> is omitted, the same categorical palette rule assigns one color per
-row. Data-frame character columns remain eligible only when they are
-conservatively factor-like, so identifier columns are not inferred as
-categories.</p>
-<p>A fully named <code>color_scheme</code> vector maps observed category values by name;
-extra entries are ignored and missing entries are an error. <code>rev = TRUE</code>
+</ul><p>Numeric vectors default to HCL Viridis. Categories and row colors default
+to the first colors of <code>"Polychrome 36"</code> when available and sufficient,
+with HCL Dynamic as the fallback.</p>
+<p>A fully named <code>color_scheme</code> vector maps observed categories by name.
+Extra entries are ignored and missing entries are an error. <code>rev = TRUE</code>
 reverses generated palettes or continuous scales before mapping them to rows,
 but does not reorder explicit per-observation colors.</p>
 <p>If you just want one color for all points, then you can pass a single color

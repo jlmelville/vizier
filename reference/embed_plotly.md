@@ -45,18 +45,19 @@ embed_plotly(
 
 - colors:
 
-  Vector containing colors for each coordinate.
+  A single color or one color per observation.
 
 - color_scheme:
 
-  A color scheme. See Details. Ignored if `colors` is specified.
+  A palette name, function, or color vector as described in
+  [`embed_plot()`](https://jlmelville.github.io/vizier/reference/embed_plot.md).
+  Ignored if `colors` is specified.
 
 - num_colors:
 
-  Number of distinct colors to use in the palette, when `x` is a numeric
-  vector, on the assumption that the palette is continuous (which it
-  probably should be). Ignored if `x` is not a numeric vector. If set to
-  `NULL`, it will be set to `length(x)`.
+  Palette size for a numeric `x`. Use `NULL` for `length(x)`. Base
+  graphics uses these colors directly. Continuous ggplot2 scales and
+  Plotly markers interpolate between them.
 
 - alpha_scale:
 
@@ -77,7 +78,7 @@ embed_plotly(
   lies outside the `limits` is clipped to the limiting values. If
   `tooltip = NULL` then the original values will be preserved in the
   tooltip. If `clip_limit_values = FALSE`, then values outside the
-  `limits` will be shown in the "missing" color.
+  `limits` will be hidden.
 
 - title:
 
@@ -85,8 +86,7 @@ embed_plotly(
 
 - show_legend:
 
-  If `TRUE`, display a categorical legend or numeric colorbar when a
-  suitable value is provided as `x` (or one can be found).
+  Show a categorical legend or numeric marker colorbar.
 
 - cex:
 
@@ -161,63 +161,24 @@ embed_plotly(
   [`prepare_overlay()`](https://jlmelville.github.io/vizier/reference/prepare_overlay.md).
   Set its `alpha_bins` to bound the number of edge traces.
 
+## Value
+
+A Plotly widget.
+
 ## Details
 
-This will open a web browser if you are using the R CLI. In RStudio, it
-will put the plot in RStudio's Plots tab.
+Printing the widget displays the plot in a web browser or the RStudio
+Viewer pane.
 
 More information on plotly is available at its website,
 <https://plotly.com/r/>.
 
-The `x` argument can be used to provide a suitable vector of colors from
-either a data frame or vector.
-
-If a data frame is provided, then a vector of colors will be looked for.
-If it's present, it will be used as the `colors` argument directly.
-Otherwise, a factor column will be looked for, and each level will be
-mapped to a different color. Otherwise, one color will be used for each
-point. If more than one column of a type is found in the data frame, the
-last one encountered is used.
-
-If a vector is provided, a similar procedure to the data frame is used
-when mapping from its content to a vector of colors. Additionally, a
-numeric vector can be provided, which will be linearly mapped to a color
-scheme.
-
-The `color_scheme` parameter can be one of:
-
-- A palette function that takes an integer `n` and returns a vector of
-  colors, e.g.
-  [`grDevices::rainbow()`](https://rdrr.io/r/grDevices/palettes.html).
-  For some other applicable functions, see the `Palettes` help page in
-  the `grDevices` package (e.g. by running the
-  [`?rainbow`](https://rdrr.io/r/grDevices/palettes.html) command).
-
-- A vector of colors making up a custom color scheme of your own
-  devising, e.g. `c("red", "green", "blue")`. There must be at least two
-  colors in the list.
-
-- The name of a color scheme provided by the
-  [paletteer](https://cran.r-project.org/package=paletteer) package, in
-  the form `"package::palette"`. Some examples include
-  `"dutchmasters::milkmaid"`, `"cartography::green.pal"`,
-  `"viridis::inferno"` and `"RColorBrewer::Dark2"`. If more colors are
-  required than supported by the color scheme, interpolation will be
-  used to create the required number of colors.
-
-Numeric vectors use a sequential HCL Viridis palette by default. Factor
-and directly supplied character vectors use the built-in
-`"Polychrome 36"` palette in stable order when available, and an HCL
-Dynamic palette otherwise. If `x` is omitted, the same categorical
-palette rule assigns one color per row. Data-frame character columns
-remain eligible only when they are conservatively factor-like, so
-identifier columns are not inferred as categories.
-
-A fully named `color_scheme` vector maps observed category values by
-name; extra entries are ignored and missing entries are an error.
-`rev = TRUE` reverses generated palettes or continuous scales before
-mapping them to rows, but does not reorder explicit per-observation
-colors.
+See
+[`embed_plot()`](https://jlmelville.github.io/vizier/reference/embed_plot.md)
+for color selection and palette options. Numeric markers use an
+interpolated scale and an optional colorbar. Numeric text uses the
+palette colors directly without a colorbar. Missing colors hide points
+and labels while retaining the coordinate extent and graph edges.
 
 ## Examples
 

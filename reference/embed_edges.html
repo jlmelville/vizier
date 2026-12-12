@@ -61,7 +61,8 @@ embed_plot(), embed_ggplot() or embed_plotly()."></head><body>
 matching distance matrix <code>dist</code>. Row and neighbor IDs refer to the same
 observations. Examples include a uwot metric block (<code>fit$nn[[1]]</code>) and
 a neighbor graph returned by rnndescent. Alternatively, supply a square,
-symmetric numeric sparse Matrix, such as a uwot <code>fit$fgraph</code>.</p></dd>
+symmetric numeric sparse Matrix, such as a uwot <code>fit$fgraph</code>.
+Off-diagonal weights must be finite. Diagonal entries are ignored.</p></dd>
 
 
 <dt id="arg-select">select<a class="anchor" aria-label="anchor" href="#arg-select"></a></dt>

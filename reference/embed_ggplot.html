@@ -97,15 +97,14 @@ suitable vector of colors. Ignored if <code>colors</code> is provided.</p></dd>
 
 
 <dt id="arg-color-scheme">color_scheme<a class="anchor" aria-label="anchor" href="#arg-color-scheme"></a></dt>
-<dd><p>A color scheme. See Details. Ignored if <code>colors</code>
-is specified.</p></dd>
+<dd><p>A palette name, function, or color vector as described
+in <code><a href="embed_plot.html">embed_plot()</a></code>. Ignored if <code>colors</code> is specified.</p></dd>
 
 
 <dt id="arg-num-colors">num_colors<a class="anchor" aria-label="anchor" href="#arg-num-colors"></a></dt>
-<dd><p>Number of distinct colors to use in the palette, when
-<code>x</code> is a numeric vector, on the assumption that the palette is continuous
-(which it probably should be). Ignored if <code>x</code> is not a numeric vector. If
-set to <code>NULL</code>, it will be set to <code>length(x)</code>.</p></dd>
+<dd><p>Palette size for a numeric <code>x</code>. Use <code>NULL</code> for
+<code>length(x)</code>. Base graphics uses these colors directly. Continuous ggplot2
+scales and Plotly markers interpolate between them.</p></dd>
 
 
 <dt id="arg-alpha-scale">alpha_scale<a class="anchor" aria-label="anchor" href="#arg-alpha-scale"></a></dt>
@@ -124,7 +123,9 @@ if there is some external absolute scale that should be used. Ignored if
 <dt id="arg-top">top<a class="anchor" aria-label="anchor" href="#arg-top"></a></dt>
 <dd><p>If not <code>NULL</code>, only this many finite values from a directly
 supplied numeric <code>x</code> are displayed. Values are selected in decreasing order
-with existing row order breaking ties.</p></dd>
+with existing row order breaking ties. Base graphics frames all rows,
+while ggplot2 frames the selected rows. Set <code>xlim</code> and <code>ylim</code> for a
+common view.</p></dd>
 
 
 <dt id="arg-cex">cex<a class="anchor" aria-label="anchor" href="#arg-cex"></a></dt>

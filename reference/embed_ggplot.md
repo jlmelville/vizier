@@ -51,14 +51,15 @@ embed_ggplot(
 
 - color_scheme:
 
-  A color scheme. See Details. Ignored if `colors` is specified.
+  A palette name, function, or color vector as described in
+  [`embed_plot()`](https://jlmelville.github.io/vizier/reference/embed_plot.md).
+  Ignored if `colors` is specified.
 
 - num_colors:
 
-  Number of distinct colors to use in the palette, when `x` is a numeric
-  vector, on the assumption that the palette is continuous (which it
-  probably should be). Ignored if `x` is not a numeric vector. If set to
-  `NULL`, it will be set to `length(x)`.
+  Palette size for a numeric `x`. Use `NULL` for `length(x)`. Base
+  graphics uses these colors directly. Continuous ggplot2 scales and
+  Plotly markers interpolate between them.
 
 - alpha_scale:
 
@@ -77,7 +78,9 @@ embed_ggplot(
 
   If not `NULL`, only this many finite values from a directly supplied
   numeric `x` are displayed. Values are selected in decreasing order
-  with existing row order breaking ties.
+  with existing row order breaking ties. Base graphics frames all rows,
+  while ggplot2 frames the selected rows. Set `xlim` and `ylim` for a
+  common view.
 
 - cex:
 

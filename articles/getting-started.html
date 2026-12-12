@@ -93,16 +93,21 @@ cluster on the left; versicolor and virginica overlap on the
 right.</div>
 </div>
 <p>Vizier finds the factor column <code>Species</code> and gives each
-species a stable categorical color. If you pass a numeric vector
-instead, Vizier uses a sequential Viridis color scale. These defaults
-let you inspect an embedding before choosing a palette yourself.</p>
+species a stable categorical color. A column of literal colors takes
+priority over a factor. If neither is present, Vizier looks for a
+character column with at least two distinct labels and a repeat, then
+falls back to one color per row. The last eligible column of the
+preferred type wins. Set <code>verbose = TRUE</code> to see the
+choice.</p>
 </div>
 <div class="section level2">
 <h2 id="choose-what-color-represents">Choose what color represents<a class="anchor" aria-label="anchor" href="#choose-what-color-represents"></a>
 </h2>
-<p>Pass a factor or character vector when color should identify
-categories. You can also supply a palette function and add a title and
-subtitle in the same call:</p>
+<p>Use a factor for cluster labels such as <code>1</code> and
+<code>9</code>. A numeric vector uses a continuous scale. When every
+label is itself a color name, supply a named <code>color_scheme</code>
+to map the labels to different colors. For iris, we can supply a palette
+function and add a title and subtitle in the same call.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/embed_plot.html">embed_plot</a></span><span class="op">(</span></span>
 <span>  <span class="va">pca_iris</span><span class="op">$</span><span class="va">x</span>,</span>
@@ -168,7 +173,10 @@ longest petals:</p>
 <img src="img/embed_ex_top.png" title="Top ten petal lengths" alt="Ten dark blue points at the far right of the iris PCA, corresponding to the longest petals."><div class="figcaption">Ten dark blue points at the far right of the
 iris PCA, corresponding to the longest petals.</div>
 </div>
-<p>Ties are resolved by the existing row order. See the <a href="../reference/embed_plot.html"><code>embed_plot()</code>
+<p>Ties are resolved by the existing row order. Base graphics keeps the
+full coordinate frame. ggplot2 frames the selected rows. For a common
+view, pass <code>xlim = range(pca_iris$x[, 1])</code> and
+<code>ylim = range(pca_iris$x[, 2])</code> to both. See the <a href="../reference/embed_plot.html"><code>embed_plot()</code>
 reference</a> for numeric limits, missing-value colors, and the full
 selection contract.</p>
 </div>

@@ -84,10 +84,17 @@ meaning.</p>
 <p>Vizier derives the mapping behavior from the value supplied as
 <code>x</code>:</p>
 <ul>
-<li>A factor or character vector is categorical. Each observed value
-receives one color from the palette.</li>
+<li>Factors and character vectors supply categories, including labels
+like <code>"1"</code> and <code>"9"</code>. If every observed value is a
+color name or hex code, Vizier uses those colors directly. A named
+<code>color_scheme</code> on a directly supplied vector makes even
+<code>"red"</code> and <code>"blue"</code> category labels. Empty labels
+count as missing.</li>
 <li>A numeric vector is continuous. Values are mapped across a color
-ramp, so an ordered palette is usually the right choice.</li>
+ramp, so an ordered palette is usually the right choice.
+<code>num_colors</code> sets the palette size. Base graphics and Plotly
+text use the resulting swatches. ggplot2 and Plotly markers interpolate
+between them. Plotly text has no colorbar.</li>
 <li>
 <code>colors</code> supplies literal per-observation colors and
 bypasses palette mapping.</li>
@@ -151,7 +158,16 @@ virginica in gray</div>
 </div>
 <p>The two calls produce the same full-data plot here. For a named
 mapping, extra names are ignored and every observed category must have a
-color.</p>
+color. To add a base graphics legend after the second call, reuse the
+same named vector.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">graphics</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span></span>
+<span>  <span class="st">"topleft"</span>,</span>
+<span>  legend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">species_colors</span><span class="op">)</span>,</span>
+<span>  col <span class="op">=</span> <span class="va">species_colors</span>,</span>
+<span>  pch <span class="op">=</span> <span class="fl">20</span>,</span>
+<span>  bty <span class="op">=</span> <span class="st">"n"</span></span>
+<span><span class="op">)</span></span></code></pre></div>
 <p>If an unnamed vector has fewer colors than Vizier needs, Vizier
 interpolates between its colors. That is appropriate only when the
 vector represents a meaningful progression. Set
@@ -163,7 +179,7 @@ required.</p>
 </h3>
 <p>On R 4.0 or later, pass any name returned by
 <code><a href="https://rdrr.io/r/grDevices/palette.html" class="external-link">grDevices::palette.pals()</a></code>:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/embed_plot.html">embed_plot</a></span><span class="op">(</span></span>
 <span>  <span class="va">pca_iris</span><span class="op">$</span><span class="va">x</span>,</span>
 <span>  <span class="va">iris</span><span class="op">$</span><span class="va">Species</span>,</span>
@@ -180,7 +196,7 @@ Okabe-Ito colors</div>
 <p><a href="https://github.com/EmilHvitfeldt/paletteer" class="external-link">paletteer</a>
 provides a common name for palettes from many R packages. Use
 <code>"package::palette"</code>, for example:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/embed_plot.html">embed_plot</a></span><span class="op">(</span></span>
 <span>  <span class="va">pca_iris</span><span class="op">$</span><span class="va">x</span>,</span>
 <span>  <span class="va">iris</span><span class="op">$</span><span class="va">Species</span>,</span>
@@ -201,7 +217,7 @@ behavior.</p>
 </h2>
 <p>Set <code>rev = TRUE</code> to reverse a generated palette before
 Vizier maps it to categories or numeric values:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/embed_plot.html">embed_plot</a></span><span class="op">(</span></span>
 <span>  <span class="va">pca_iris</span><span class="op">$</span><span class="va">x</span>,</span>
 <span>  <span class="va">iris</span><span class="op">$</span><span class="va">Species</span>,</span>
@@ -212,7 +228,7 @@ Vizier maps it to categories or numeric values:</p>
 purple, the middle cluster yellow-green, and the right cluster dark
 red.</div>
 </div>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/embed_plot.html">embed_plot</a></span><span class="op">(</span></span>
 <span>  <span class="va">pca_iris</span><span class="op">$</span><span class="va">x</span>,</span>
 <span>  <span class="va">iris</span><span class="op">$</span><span class="va">Species</span>,</span>
@@ -244,14 +260,14 @@ have a meaningful progression.</p>
 </h3>
 <p>The full <code>RColorBrewer::Dark2</code> palette contains unrelated
 qualitative colors:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">paletteer</span><span class="fu">::</span><span class="fu"><a href="https://emilhvitfeldt.github.io/paletteer/reference/paletteer_d.html" class="external-link">paletteer_d</a></span><span class="op">(</span><span class="st">"RColorBrewer::Dark2"</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
 <img src="img/dark2_swatch.png" title="Full Dark2 palette" alt="Eight distinct qualitative colors in the RColorBrewer Dark2 palette"><div class="figcaption">Eight distinct qualitative colors in the
 RColorBrewer Dark2 palette</div>
 </div>
 <p>The default discrete behavior uses the first three colors:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/embed_plot.html">embed_plot</a></span><span class="op">(</span></span>
 <span>  <span class="va">pca_iris</span><span class="op">$</span><span class="va">x</span>,</span>
 <span>  <span class="va">iris</span><span class="op">$</span><span class="va">Species</span>,</span>
@@ -266,7 +282,7 @@ purple.</div>
 </div>
 <p>Forcing continuous sampling uses the two ends of the palette and
 synthesizes a middle color between them:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/embed_plot.html">embed_plot</a></span><span class="op">(</span></span>
 <span>  <span class="va">pca_iris</span><span class="op">$</span><span class="va">x</span>,</span>
 <span>  <span class="va">iris</span><span class="op">$</span><span class="va">Species</span>,</span>
@@ -287,7 +303,7 @@ weakens this qualitative palette rather than improving it.</p>
 </h3>
 <p>The <code>jcolors::rainbow</code> palette has a visible red-to-purple
 order:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">paletteer</span><span class="fu">::</span><span class="fu"><a href="https://emilhvitfeldt.github.io/paletteer/reference/paletteer_d.html" class="external-link">paletteer_d</a></span><span class="op">(</span><span class="st">"jcolors::rainbow"</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
 <img src="img/rainbow_swatch.png" title="Full jcolors rainbow palette" alt="Nine ordered colors progressing from red through green and blue to purple"><div class="figcaption">Nine ordered colors progressing from red through
@@ -295,7 +311,7 @@ green and blue to purple</div>
 </div>
 <p>Default discrete behavior again uses the first three colors, so all
 three iris species stay near the red-to-green end:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/embed_plot.html">embed_plot</a></span><span class="op">(</span></span>
 <span>  <span class="va">pca_iris</span><span class="op">$</span><span class="va">x</span>,</span>
 <span>  <span class="va">iris</span><span class="op">$</span><span class="va">Species</span>,</span>
@@ -310,7 +326,7 @@ right yellow-green.</div>
 </div>
 <p>The continuous override spreads three samples across the entire
 ordered palette:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/embed_plot.html">embed_plot</a></span><span class="op">(</span></span>
 <span>  <span class="va">pca_iris</span><span class="op">$</span><span class="va">x</span>,</span>
 <span>  <span class="va">iris</span><span class="op">$</span><span class="va">Species</span>,</span>
@@ -331,8 +347,8 @@ Reproduce the article figures
 script generates every figure in this article using the public Vizier
 and paletteer interfaces. It draws the swatches with base graphics, so
 no swatch package is required:</p>
-<div class="sourceCode" id="cb14"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a><span class="ex">Rscript</span> <span class="at">--vanilla</span> vignettes/articles/reproduce-figures.R <span class="dt">\</span></span>
-<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a>  <span class="at">--output-dir</span> /tmp/vizier-article-figures</span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="ex">Rscript</span> <span class="at">--vanilla</span> vignettes/articles/reproduce-figures.R <span class="dt">\</span></span>
+<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a>  <span class="at">--output-dir</span> /tmp/vizier-article-figures</span></code></pre></div>
 </details>
 </div>
 </div>

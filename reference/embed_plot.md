@@ -51,14 +51,14 @@ embed_plot(
 
 - color_scheme:
 
-  A color scheme. See Details. Ignored if `colors` is specified.
+  A palette name, function, or color vector as described in
+  `embed_plot()`. Ignored if `colors` is specified.
 
 - num_colors:
 
-  Number of distinct colors to use in the palette, when `x` is a numeric
-  vector, on the assumption that the palette is continuous (which it
-  probably should be). Ignored if `x` is not a numeric vector. If set to
-  `NULL`, it will be set to `length(x)`.
+  Palette size for a numeric `x`. Use `NULL` for `length(x)`. Base
+  graphics uses these colors directly. Continuous ggplot2 scales and
+  Plotly markers interpolate between them.
 
 - alpha_scale:
 
@@ -77,11 +77,13 @@ embed_plot(
 
   If not `NULL`, only this many finite values from a directly supplied
   numeric `x` are displayed. Values are selected in decreasing order
-  with existing row order breaking ties.
+  with existing row order breaking ties. Base graphics frames all rows,
+  while ggplot2 frames the selected rows. Set `xlim` and `ylim` for a
+  common view.
 
 - cex:
 
-  Size of the points. Ignored if `text` is provided.
+  Size multiplier for points or text.
 
 - title:
 
@@ -169,24 +171,22 @@ embed_plot(
 
 ## Details
 
-The `x` argument can be used to provide a suitable vector of colors from
-either a data frame or vector.
+Use `colors` to specify literal colors. Otherwise, a numeric `x` uses a
+continuous scale. Factor and character vectors supply categories,
+including numeric labels such as `"1"` and `"9"`. If all observed values
+are R color names or hex codes, they supply literal colors instead. To
+treat color names as labels, pass the vector directly with a fully named
+`color_scheme`. Empty category labels are treated as missing.
 
-If a data frame is provided, then a vector of colors will be looked for.
-If it's present, it will be used as the `colors` argument directly.
-Otherwise, a factor column will be looked for, and each level will be
-mapped to a different color. Otherwise, one color will be used for each
-point. If more than one column of a type is found in the data frame, the
-last one encountered is used.
-
-If a vector is provided, a similar procedure to the data frame is used
-when mapping from its content to a vector of colors. Additionally, a
-numeric vector can be provided, which will be linearly mapped to a color
-scheme.
+For a data frame, Vizier looks first for a column of literal colors,
+then a factor with observed values, then a character column with at
+least two distinct observed values and at least one repeat. Within each
+type the last suitable column wins. If none qualifies, Vizier colors by
+row.
 
 The `color_scheme` parameter can be one of:
 
-- A palette function that takes an integer `n` and returns a vector of
+- A palette function that takes an integer `n` and returns exactly `n`
   colors, e.g.
   [`grDevices::rainbow()`](https://rdrr.io/r/grDevices/palettes.html).
   For some other applicable functions, see the `Palettes` help page in
@@ -213,19 +213,14 @@ The `color_scheme` parameter can be one of:
   available prior to R 4.0. For more details, see
   <https://developer.r-project.org/Blog/public/2019/11/21/a-new-palette-for-r/index.html>.
 
-Numeric vectors use a sequential HCL Viridis palette by default. Factor
-and directly supplied character vectors use the built-in
-`"Polychrome 36"` palette in stable order when available, and an HCL
-Dynamic palette otherwise. If `x` is omitted, the same categorical
-palette rule assigns one color per row. Data-frame character columns
-remain eligible only when they are conservatively factor-like, so
-identifier columns are not inferred as categories.
+Numeric vectors default to HCL Viridis. Categories and row colors
+default to the first colors of `"Polychrome 36"` when available and
+sufficient, with HCL Dynamic as the fallback.
 
-A fully named `color_scheme` vector maps observed category values by
-name; extra entries are ignored and missing entries are an error.
-`rev = TRUE` reverses generated palettes or continuous scales before
-mapping them to rows, but does not reorder explicit per-observation
-colors.
+A fully named `color_scheme` vector maps observed categories by name.
+Extra entries are ignored and missing entries are an error. `rev = TRUE`
+reverses generated palettes or continuous scales before mapping them to
+rows, but does not reorder explicit per-observation colors.
 
 If you just want one color for all points, then you can pass a single
 color to the `colors` argument, e.g. `colors = "blue"`.

@@ -202,6 +202,13 @@ stronger ones more ink. Membership weight maps linearly to opacity, from
 computes the Hammer paths once. For a larger graph, add `n_threads = 4L`
 to the specification to use up to four threads during preparation.
 
+Use the bundles to see where many connections run together. A curve can
+bend toward nearby edges even when they belong to a different group of
+flowers. Vizier limits each sample’s displacement from its straight path
+to a quarter of the distance between endpoints. To check which flowers
+are neighbors, use the straight lines or click a flower in the incident
+view above.
+
 ``` r
 
 weighted_hammer <- list(
