@@ -3,11 +3,20 @@
 # Returns a palette with the specified size, based on an existing palette,
 # color scheme name or color ramp function.
 make_palette <- function(ncolors, color_scheme = NULL, verbose = FALSE) {
-  validate_num_colors(ncolors)
   if (is.null(color_scheme)) {
     palette <- make_polychrome_palette(ncolors)
   } else if (methods::is(color_scheme, "function")) {
     palette <- color_scheme(ncolors)
+    if (length(palette) != ncolors) {
+      stop(
+        "'color_scheme' returned ",
+        length(palette),
+        " colors, expected ",
+        ncolors,
+        ".",
+        call. = FALSE
+      )
+    }
   } else {
     palette <- make_palette_function(color_scheme, verbose = verbose)(ncolors)
   }
@@ -33,7 +42,8 @@ validate_num_colors <- function(num_colors) {
       is.na(num_colors) ||
       !is.finite(num_colors) ||
       num_colors < 1 ||
-      num_colors != as.integer(num_colors)
+      num_colors > .Machine$integer.max ||
+      num_colors != trunc(num_colors)
   ) {
     stop("'num_colors' must be a positive integer.", call. = FALSE)
   }
@@ -181,7 +191,7 @@ make_palette_function <- function(name, verbose = FALSE) {
 }
 
 is_r_palette <- function(name) {
-  exists("palette.pals", where = "package:grDevices") &&
+  exists("palette.pals", envir = asNamespace("grDevices"), inherits = FALSE) &&
     name %in% grDevices::palette.pals()
 }
 

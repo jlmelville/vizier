@@ -15,7 +15,12 @@ test_that("numeric palette sizes NULL, one, and two work in every renderer", {
       }
       if (requireNamespace("plotly", quietly = TRUE)) {
         built <- plotly::plotly_build(do.call(embed_plotly, args))
-        expect_length(built$x$data[[1]]$x, 3)
+        if (all(is.na(values))) {
+          expect_identical(built$x$data[[1]]$mode, "none")
+          expect_null(built$x$data[[1]]$marker$showscale)
+        } else {
+          expect_length(built$x$data[[1]]$x, 3)
+        }
       }
     }
   }
@@ -184,4 +189,48 @@ test_that("unused factor levels are absent from backend legends", {
     traces <- plotly::plotly_build(do.call(embed_plotly, args))$x$data
     expect_equal(vapply(traces, `[[`, character(1), "name"), c("A", "C"))
   }
+})
+
+test_that("ggplot keeps literal factor colors through replacement and scaling", {
+  skip_if_not_installed("ggplot2")
+  xy <- cbind(1:4, 4:1)
+  colors <- factor(c("#FF000040", "green", NA, "blue"))
+  expected <- grDevices::adjustcolor(
+    c("#FF000040", "green", "grey50", "blue"),
+    alpha.f = .5
+  )
+  for (args in list(
+    list(x = colors),
+    list(colors = colors),
+    list(x = data.frame(shade = colors))
+  )) {
+    for (label in list(NULL, letters[1:4])) {
+      expect_no_warning(
+        p <- do.call(
+          embed_ggplot,
+          c(
+            list(
+              coords = xy,
+              text = label,
+              NA_color = "grey50",
+              alpha_scale = .5
+            ),
+            args
+          )
+        )
+      )
+      expect_equal(ggplot2::ggplot_build(p)$data[[1]]$colour, expected)
+    }
+  }
+  p <- embed_ggplot(
+    xy,
+    factor(c(1, 9, 1, 9)),
+    color_scheme = c("1" = "orange", "9" = "blue")
+  )
+  expect_equal(
+    ggplot2::ggplot_build(p)$data[[1]]$colour,
+    rep(c("orange", "blue"), 2)
+  )
+  p <- embed_ggplot(xy, factor(rep(NA, 4)), NA_color = "grey50")
+  expect_equal(ggplot2::ggplot_build(p)$data[[1]]$colour, rep("grey50", 4))
 })

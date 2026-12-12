@@ -194,6 +194,13 @@ int main() {
   for (std::size_t e = 0; e < edges.size; ++e) {
     const auto first = e * hammer::samples;
     const auto last = first + hammer::samples - 1;
+    if (e == 1) {
+      for (auto i = first; i <= last; ++i) {
+        if (sx[i] != 3 || sy[i] != 0) {
+          return EXIT_FAILURE;
+        }
+      }
+    }
     if (std::abs(sx[first] - x[from[e] - 1]) > 1e-10 ||
         std::abs(sy[first] - y[from[e] - 1]) > 1e-10 ||
         std::abs(sx[last] - x[to[e] - 1]) > 1e-10 ||

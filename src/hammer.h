@@ -300,16 +300,25 @@ struct Endpoints {
   Point to;
 };
 
-inline Endpoints normalized_edge(Layout layout, Edges edges, std::size_t edge,
-                                 Extent extent) {
-  auto point = [&](int row) {
-    return Point{
-        (layout.x[row - 1] - extent.xmin) / extent.span * (1 - 2 * padding) +
-            padding,
-        (layout.y[row - 1] - extent.ymin) / extent.span * (1 - 2 * padding) +
-            padding};
+inline Endpoints original_edge(Layout layout, Edges edges, std::size_t edge) {
+  auto point = [&](int id) {
+    return Point{layout.x[id - 1], layout.y[id - 1]};
   };
   return {point(edges.from[edge]), point(edges.to[edge])};
+}
+
+inline Endpoints normalize(Endpoints ends, Extent extent) {
+  auto point = [&](Point p) {
+    return Point{
+        (p.x - extent.xmin) / extent.span * (1 - 2 * padding) + padding,
+        (p.y - extent.ymin) / extent.span * (1 - 2 * padding) + padding};
+  };
+  return {point(ends.from), point(ends.to)};
+}
+
+inline Endpoints normalized_edge(Layout layout, Edges edges, std::size_t edge,
+                                 Extent extent) {
+  return normalize(original_edge(layout, edges, edge), extent);
 }
 
 inline constexpr auto sample_fractions = [] {
@@ -445,8 +454,7 @@ template <typename Multiplicity>
 inline void evolve_paths(PathColumns paths, std::size_t n_paths,
                          int first_iteration, int end_iteration,
                          std::size_t threads, const Multiplicity &multiplicity,
-                         void (*check_interrupt)(),
-                         const Extent *output_extent = nullptr) {
+                         void (*check_interrupt)()) {
   std::vector<std::uint64_t> grids(threads * cells);
   std::vector<double> density(cells);
   std::vector<GradientCoefficients> field(
@@ -491,16 +499,6 @@ inline void evolve_paths(PathColumns paths, std::size_t n_paths,
           // Deposit while the path is still in this worker's cache.
           if (iteration + 1 < end_iteration) {
             deposit(e, grids.data() + chunk * cells);
-          } else if (output_extent != nullptr) {
-            // Restore the final edge while its coordinates are still in cache.
-            for (auto i = e * samples; i < (e + 1) * samples; ++i) {
-              paths.x[i] = (paths.x[i] - padding) / (1 - 2 * padding) *
-                               output_extent->span +
-                           output_extent->xmin;
-              paths.y[i] = (paths.y[i] - padding) / (1 - 2 * padding) *
-                               output_extent->span +
-                           output_extent->ymin;
-            }
           }
         }
       };
@@ -579,6 +577,49 @@ inline std::size_t worker_count(std::size_t requested, std::size_t edges) {
       1, std::min({requested, edges, static_cast<std::size_t>(hardware)}));
 }
 
+// The density field uses a global bandwidth. On short edges even one step
+// can exceed the entire chord. Scale the finished bend as a unit to preserve
+// its shape and leave the density seen by every other path unchanged.
+inline void finish_path(double *x, double *y, Endpoints original,
+                        Extent extent) {
+  if (original.from.x == original.to.x && original.from.y == original.to.y) {
+    initialize_path({x, y}, 0, original);
+    return;
+  }
+  x[0] = original.from.x;
+  y[0] = original.from.y;
+  x[samples - 1] = original.to.x;
+  y[samples - 1] = original.to.y;
+
+  // Work in normalized units so squared distances cannot overflow.
+  const auto ends = normalize(original, extent);
+  double max_sq = 0;
+  for (int i = 1; i < samples - 1; ++i) {
+    const auto p = straight_point(ends, i);
+    const double u = x[i] - p.x;
+    const double v = y[i] - p.y;
+    max_sq = std::max(max_sq, u * u + v * v);
+  }
+  const double ux = ends.to.x - ends.from.x;
+  const double uy = ends.to.y - ends.from.y;
+  constexpr double max_bend = 0.25;
+  const double limit_sq = (ux * ux + uy * uy) * max_bend * max_bend;
+  if (max_sq > limit_sq) {
+    const double scale = std::sqrt(limit_sq / max_sq);
+    for (int i = 1; i < samples - 1; ++i) {
+      const auto p = straight_point(ends, i);
+      const auto q = straight_point(original, i);
+      x[i] = q.x + scale * (x[i] - p.x) / (1 - 2 * padding) * extent.span;
+      y[i] = q.y + scale * (y[i] - p.y) / (1 - 2 * padding) * extent.span;
+    }
+    return;
+  }
+  for (int i = 1; i < samples - 1; ++i) {
+    x[i] = (x[i] - padding) / (1 - 2 * padding) * extent.span + extent.xmin;
+    y[i] = (y[i] - padding) / (1 - 2 * padding) * extent.span + extent.ymin;
+  }
+}
+
 inline void route(Layout layout, Edges edges, PathColumns paths,
                   std::size_t requested_threads, bool allow_grouping,
                   void (*check_interrupt)()) {
@@ -586,6 +627,13 @@ inline void route(Layout layout, Edges edges, PathColumns paths,
     return;
   }
   const auto extent = endpoint_extent(layout, edges);
+  if (edges.size == 1) {
+    const auto ends = original_edge(layout, edges, 0);
+    initialize_path(paths, 0, ends);
+    paths.x[samples - 1] = ends.to.x;
+    paths.y[samples - 1] = ends.to.y;
+    return;
+  }
   const auto threads = worker_count(requested_threads, edges.size);
   int first_iteration = 0;
   if (allow_grouping && edges.size >= grouping_min_edges) {
@@ -607,7 +655,14 @@ inline void route(Layout layout, Edges edges, PathColumns paths,
 
   evolve_paths(
       paths, edges.size, first_iteration, iterations, threads,
-      [](std::size_t) { return 1U; }, check_interrupt, &extent);
+      [](std::size_t) { return 1U; }, check_interrupt);
+  auto finish = [&](std::size_t begin, std::size_t end) {
+    for (auto e = begin; e < end; ++e) {
+      finish_path(paths.x + e * samples, paths.y + e * samples,
+                  original_edge(layout, edges, e), extent);
+    }
+  };
+  pforr::parallel_for(edges.size, finish, threads);
 }
 
 } // namespace vizier::hammer

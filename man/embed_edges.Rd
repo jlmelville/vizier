@@ -11,7 +11,8 @@ embed_edges(x, select = "all", k = NULL)
 matching distance matrix \code{dist}. Row and neighbor IDs refer to the same
 observations. Examples include a uwot metric block (\code{fit$nn[[1]]}) and
 a neighbor graph returned by rnndescent. Alternatively, supply a square,
-symmetric numeric sparse Matrix, such as a uwot \code{fit$fgraph}.}
+symmetric numeric sparse Matrix, such as a uwot \code{fit$fgraph}.
+Off-diagonal weights must be finite. Diagonal entries are ignored.}
 
 \item{select}{For ranked neighbors, \code{"all"}, \code{"nearest"} (rank one), or
 \code{"furthest"} (the last retained input-space neighbor in each row).

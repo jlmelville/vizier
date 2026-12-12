@@ -26,15 +26,17 @@ embed_plot(pca_iris$x, iris)
 ![Iris PCA scatterplot: setosa forms a separate cluster on the left; versicolor and virginica overlap on the right.](img/embed_ex.png "Default categorical colors for the iris PCA")
 
 Vizier finds the factor column `Species` and gives each species a stable
-categorical color. If you pass a numeric vector instead, Vizier uses a
-sequential Viridis color scale. These defaults let you inspect an embedding
-before choosing a palette yourself.
+categorical color. A column of literal colors takes priority over a factor.
+If neither is present, Vizier looks for a character column with at least two
+distinct labels and a repeat, then falls back to one color per row. The last
+eligible column of the preferred type wins. Set `verbose = TRUE` to see the choice.
 
 ## Choose what color represents
 
-Pass a factor or character vector when color should identify categories. You
-can also supply a palette function and add a title and subtitle in the same
-call:
+Use a factor for cluster labels such as `1` and `9`. A numeric vector uses a
+continuous scale. When every label is itself a color name, supply a named
+`color_scheme` to map the labels to different colors. For iris, we can supply
+a palette function and add a title and subtitle in the same call.
 
 ```r
 embed_plot(
@@ -104,7 +106,10 @@ embed_plot(
 
 ![Ten dark blue points at the far right of the iris PCA, corresponding to the longest petals.](img/embed_ex_top.png "Top ten petal lengths")
 
-Ties are resolved by the existing row order. See the
+Ties are resolved by the existing row order. Base graphics keeps the full
+coordinate frame. ggplot2 frames the selected rows. For a common view, pass
+`xlim = range(pca_iris$x[, 1])` and `ylim = range(pca_iris$x[, 2])` to both.
+See the
 [`embed_plot()` reference](../reference/embed_plot.html) for numeric limits,
 missing-value colors, and the full selection contract.
 

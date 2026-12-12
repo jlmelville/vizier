@@ -206,6 +206,7 @@ test_that("Hammer quality accepts only auto and full", {
 test_that("automatic grouping uses the number of distinct routed edges", {
   i <- seq_len(201L)
   xy <- cbind(10 * (i %% 5) + 0.01 * cos(i), 5 * (i %% 3) + 0.01 * sin(i))
+  xy[16L, ] <- xy[1L, ]
   pairs <- utils::combn(i, 2L)[, seq_len(20000L)]
   edges <- data.frame(from = pairs[1L, ], to = pairs[2L, ])
   # Duplicates and loops increase the raw count past the cutoff.
@@ -227,6 +228,12 @@ test_that("automatic grouping uses the number of distinct routed edges", {
   expect_identical(auto$paths, route(edges, "auto", 3L)$paths)
   full <- route(edges, "full")
   expect_identical(auto$edges, full$edges)
+  coincident <- which(edges$from == 1L & edges$to == 16L)
+  for (h in list(auto, full)) {
+    path <- h$paths[h$paths$edge_id == coincident, ]
+    expect_identical(path$x, rep(xy[1, 1], 50))
+    expect_identical(path$y, rep(xy[1, 2], 50))
+  }
   expect_false(identical(auto$paths$x, full$paths$x))
   expect_identical(auto$paths$edge_id, rep(seq_len(nrow(edges)), each = 50L))
   starts <- seq.int(1L, nrow(auto$paths), by = 50L)
@@ -271,8 +278,78 @@ test_that("Hammer routes a graph with coincident integer coordinates", {
     n_threads = 4L
   )
   paths <- prepare_overlay(xy, spec)$paths
-  expect_true(all(is.finite(paths$x)) && all(is.finite(paths$y)))
-  expect_equal(paths$x[c(1L, 50L)], c(7, 7))
-  expect_equal(paths$y[c(1L, 50L)], c(7, 7))
+  expect_identical(paths$x, rep(7, 50))
+  expect_identical(paths$y, rep(7, 50))
   expect_identical(paths$edge_id, rep(1L, 50))
+})
+
+test_that("one retained edge is straight after removing loops and duplicates", {
+  spec <- list(
+    route = "hammer",
+    edges = data.frame(
+      from = c(1, 2, 1),
+      to = c(1, 1, 2),
+      weight = c(0, .75, .25)
+    )
+  )
+  for (y in c(0, 2)) {
+    h <- prepare_overlay(cbind(0:1, c(0, y)), spec)
+    expect_identical(h$paths$edge_id, rep(2L, 50))
+    expect_equal(h$edges$weight, .75)
+    expect_equal(h$paths$x, seq(0, 1, length.out = 50))
+    expect_equal(h$paths$y, seq(0, y, length.out = 50))
+  }
+})
+
+test_that("Hammer bounds short detours without flattening parallel bridges", {
+  xy <- rbind(
+    cbind(rep(0:1, each = 11), rep(seq(-.05, .05, by = .01), 2)),
+    c(0, .00001)
+  )
+  edges <- data.frame(from = 1:12, to = c(12:22, 23))
+  edges$from[12] <- 6L
+  spec <- list(edges = edges, route = "hammer")
+  h <- prepare_overlay(xy, spec)
+  spec$n_threads <- 3L
+  expect_identical(prepare_overlay(xy, spec)$paths, h$paths)
+  # The bridges start 0.1 units apart and converge near their midpoints.
+  y <- matrix(h$paths$y, 50L)
+  expect_lt(diff(range(y[25, 1:11])), .02)
+  short <- h$paths[h$paths$edge_id == 12, ]
+  expect_equal(short$y[c(1, 50)], c(0, .00001))
+  displacement <- sqrt(
+    short$x^2 + (short$y - seq(0, .00001, length.out = 50))^2
+  )
+  expect_lte(max(displacement), .00001 * .25 + 1e-14)
+})
+
+test_that("retained edge blocks preserve gaps, stroke order and editable weights", {
+  f <- hammer_fixture()
+  h <- prepare_overlay(f$xy, f$spec)
+  h$edges$weight <- c(1, 0, 1, 0, 1)
+  strokes <- list()
+  local_mocked_bindings(
+    lines = function(x, y, col) {
+      strokes[[length(strokes) + 1L]] <<- list(x = x, y = y, col = col)
+    },
+    .package = "graphics"
+  )
+  base_plot_args(f$xy, 1:7, top = 6, overlays = h)
+  # Dropping row one retains IDs 2 and 3, belonging to different bins.
+  expect_length(strokes, 2L)
+  for (i in 1:2) {
+    expect_equal(strokes[[i]]$x, h$paths$x[h$paths$edge_id == i + 1L])
+  }
+  strokes <- list()
+  base_plot_args(f$xy, overlays = h)
+  expect_length(strokes, 2L)
+  expect_equal(which(is.na(strokes[[1]]$x)), c(51L, 102L))
+  expect_equal(
+    strokes[[1]]$y[!is.na(strokes[[1]]$y)],
+    h$paths$y[h$paths$edge_id %in% c(2L, 4L, 7L)]
+  )
+  expect_equal(strokes[[1]]$col, "#40404040")
+  expect_equal(strokes[[2]]$col, "#40404003")
+  f$spec$edges$weight <- I(matrix(1, 7, 2))
+  expect_error(prepare_overlay(f$xy, f$spec), "weight")
 })

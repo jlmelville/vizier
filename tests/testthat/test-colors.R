@@ -246,3 +246,118 @@ test_that("resolve_colors returns renderer-neutral specifications", {
   expect_identical(specs$continuous$missing, c(FALSE, FALSE, TRUE))
   expect_length(specs$row$colors, 2)
 })
+
+test_that("numeric strings and explicitly mapped color names are categories", {
+  xy <- cbind(1:4, 4:1)
+  expected <- grDevices::adjustcolor(rep(c("orange", "blue"), 2))
+  for (keys in list(c("1", "9"), c("001", "009"), c("red", "green"))) {
+    scheme <- stats::setNames(c("orange", "blue"), keys)
+    for (x in list(rep(keys, 2), factor(rep(keys, 2)))) {
+      expect_identical(base_colors(xy, x, color_scheme = scheme), expected)
+      expect_error(
+        base_colors(xy, x, color_scheme = scheme[1]),
+        "missing observed"
+      )
+    }
+  }
+  expect_identical(
+    base_colors(xy, factor(c(1, 9, 1, 9)), color_scheme = c("orange", "blue")),
+    expected
+  )
+  expect_identical(
+    base_colors(xy, colors = "green", color_scheme = c(red = "blue")),
+    grDevices::adjustcolor(rep("green", 4))
+  )
+})
+
+test_that("metadata inference uses the last eligible column by position", {
+  xy <- cbind(1:4, 4:1)
+  group <- rep(c("a", "b"), 2)
+  palette <- c("red", "blue")
+  expected <- grDevices::adjustcolor(rep(palette, 2))
+  meta <- data.frame(
+    group = group,
+    id = c("a", "b", "c", NA),
+    empty = factor(rep(NA, 4), levels = "unused")
+  )
+  expect_identical(base_colors(xy, meta, color_scheme = palette), expected)
+  meta <- data.frame(
+    group = factor(rev(group)),
+    group = factor(group),
+    id = sprintf("%03d", 1:4),
+    check.names = FALSE
+  )
+  expect_message(
+    actual <- base_colors(xy, meta, color_scheme = palette, verbose = TRUE),
+    "column 2 .*categories"
+  )
+  expect_identical(actual, expected)
+  meta <- data.frame(
+    color = rep("red", 4),
+    color = rep("blue", 4),
+    check.names = FALSE
+  )
+  expect_identical(
+    base_colors(xy, meta),
+    grDevices::adjustcolor(rep("blue", 4))
+  )
+  expect_message(
+    base_colors(xy, data.frame(id = letters[1:4]), verbose = TRUE),
+    "one color per row"
+  )
+  expect_message(base_colors(xy, meta, verbose = TRUE), "literal colors")
+  expect_message(
+    base_colors(xy, colors = "red", color_scheme = palette, verbose = TRUE),
+    "ignoring 'color_scheme'"
+  )
+})
+
+test_that("empty labels are missing and empty groups need no palette", {
+  xy <- cbind(1:4, 4:1)
+  for (x in list(
+    rep(NA_character_, 4),
+    factor(rep(NA, 4)),
+    factor(rep(NA, 4), levels = "unused")
+  )) {
+    expect_identical(
+      base_colors(xy, x, NA_color = "grey50", color_scheme = function(n) {
+        stop("unused")
+      }),
+      grDevices::adjustcolor(rep("grey50", 4))
+    )
+  }
+  literal <- c("green", "", "blue", NA)
+  for (x in list(literal, data.frame(shade = factor(literal)))) {
+    expect_identical(
+      base_colors(xy, x, NA_color = "grey50"),
+      grDevices::adjustcolor(c("green", "grey50", "blue", "grey50"))
+    )
+  }
+  labels <- c("", "a", "b", "a")
+  for (x in list(labels, factor(labels))) {
+    expect_identical(
+      base_colors(xy, x, color_scheme = c("red", "blue")),
+      grDevices::adjustcolor(c(NA, "red", "blue", "red"))
+    )
+  }
+  expect_identical(
+    base_colors(xy, factor(rep("a", 4)), limits = "ignored"),
+    base_colors(xy, rep("a", 4))
+  )
+})
+
+test_that("palette functions and integer controls report invalid sizes directly", {
+  xy <- cbind(1:3, 3:1)
+  for (n in c(2, 4)) {
+    expect_error(
+      base_colors(xy, color_scheme = function(k) rep("red", n)),
+      paste0("returned ", n, " colors, expected 3")
+    )
+  }
+  expect_length(base_colors(xy, color_scheme = grDevices::rainbow), 3)
+  expect_no_warning(expect_error(
+    embed_plot(xy, 1:3, num_colors = 2^31),
+    "'num_colors'"
+  ))
+  expect_no_warning(expect_error(embed_plot(xy, 1:3, top = 2^31), "'top'"))
+})

@@ -39,13 +39,12 @@ suitable vector of colors. Ignored if \code{colors} is provided.}
 
 \item{colors}{A single color or one color per observation.}
 
-\item{color_scheme}{A color scheme. See Details. Ignored if \code{colors}
-is specified.}
+\item{color_scheme}{A palette name, function, or color vector as described
+in \code{\link[=embed_plot]{embed_plot()}}. Ignored if \code{colors} is specified.}
 
-\item{num_colors}{Number of distinct colors to use in the palette, when
-\code{x} is a numeric vector, on the assumption that the palette is continuous
-(which it probably should be). Ignored if \code{x} is not a numeric vector. If
-set to \code{NULL}, it will be set to \code{length(x)}.}
+\item{num_colors}{Palette size for a numeric \code{x}. Use \code{NULL} for
+\code{length(x)}. Base graphics uses these colors directly. Continuous ggplot2
+scales and Plotly markers interpolate between them.}
 
 \item{alpha_scale}{Scale the opacity alpha of the colors, between 0 and 1.
 Useful for increasing the transparency of points, especially with large
@@ -58,9 +57,11 @@ if there is some external absolute scale that should be used. Ignored if
 
 \item{top}{If not \code{NULL}, only this many finite values from a directly
 supplied numeric \code{x} are displayed. Values are selected in decreasing order
-with existing row order breaking ties.}
+with existing row order breaking ties. Base graphics frames all rows,
+while ggplot2 frames the selected rows. Set \code{xlim} and \code{ylim} for a
+common view.}
 
-\item{cex}{Size of the points. Ignored if \code{text} is provided.}
+\item{cex}{Size multiplier for points or text.}
 
 \item{title}{Title for the plot.}
 
@@ -121,23 +122,21 @@ Plots the embedded coordinates, with each point colored by a specified
 color.
 }
 \details{
-The \code{x} argument can be used to provide a suitable vector of colors
-from either a data frame or vector.
+Use \code{colors} to specify literal colors. Otherwise, a numeric \code{x} uses a
+continuous scale. Factor and character vectors supply categories, including
+numeric labels such as \code{"1"} and \code{"9"}. If all observed values are R color
+names or hex codes, they supply literal colors instead. To treat color
+names as labels, pass the vector directly with a fully named \code{color_scheme}.
+Empty category labels are treated as missing.
 
-If a data frame is provided, then a vector of colors will be looked for. If
-it's present, it will be used as the \code{colors} argument directly.
-Otherwise, a factor column will be looked for, and each level will be mapped
-to a different color. Otherwise, one color will be used for each point. If
-more than one column of a type is found in the data frame, the last one
-encountered is used.
-
-If a vector is provided, a similar procedure to the data frame is used when
-mapping from its content to a vector of colors. Additionally, a numeric
-vector can be provided, which will be linearly mapped to a color scheme.
+For a data frame, Vizier looks first for a column of literal colors, then
+a factor with observed values, then a character column with at least two
+distinct observed values and at least one repeat. Within each type the
+last suitable column wins. If none qualifies, Vizier colors by row.
 
 The \code{color_scheme} parameter can be one of:
 \itemize{
-\item A palette function that takes an integer \code{n} and returns a vector of colors,
+\item A palette function that takes an integer \code{n} and returns exactly \code{n} colors,
 e.g. \code{\link[grDevices:rainbow]{grDevices::rainbow()}}. For some other applicable functions, see the
 \code{Palettes} help page in the \code{grDevices} package (e.g. by running the
 \code{?rainbow} command).
@@ -157,16 +156,12 @@ function is not available prior to R 4.0. For more details, see
 \url{https://developer.r-project.org/Blog/public/2019/11/21/a-new-palette-for-r/index.html}.
 }
 
-Numeric vectors use a sequential HCL Viridis palette by default. Factor and
-directly supplied character vectors use the built-in \code{"Polychrome 36"}
-palette in stable order when available, and an HCL Dynamic palette otherwise.
-If \code{x} is omitted, the same categorical palette rule assigns one color per
-row. Data-frame character columns remain eligible only when they are
-conservatively factor-like, so identifier columns are not inferred as
-categories.
+Numeric vectors default to HCL Viridis. Categories and row colors default
+to the first colors of \code{"Polychrome 36"} when available and sufficient,
+with HCL Dynamic as the fallback.
 
-A fully named \code{color_scheme} vector maps observed category values by name;
-extra entries are ignored and missing entries are an error. \code{rev = TRUE}
+A fully named \code{color_scheme} vector maps observed categories by name.
+Extra entries are ignored and missing entries are an error. \code{rev = TRUE}
 reverses generated palettes or continuous scales before mapping them to rows,
 but does not reorder explicit per-observation colors.
 

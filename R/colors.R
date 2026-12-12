@@ -18,9 +18,7 @@ resolve_colors <- function(
   validate_alpha_scale(alpha_scale)
   validate_logical_scalar(rev, "'rev'")
   validate_logical_scalar(clip_limit_values, "'clip_limit_values'")
-  if (!is.null(limits)) {
-    validate_numeric_limits(limits)
-  }
+  validate_logical_scalar(verbose, "'verbose'")
   if (
     !is.null(top) &&
       (!is.null(colors) || methods::is(x, "data.frame") || !is.numeric(x))
@@ -28,20 +26,40 @@ resolve_colors <- function(
     stop("'top' is only supported for a numeric 'x' vector.", call. = FALSE)
   }
 
-  if (!is.null(colors)) {
-    colors <- recycle_input(colors, n, "'colors'")
-    return(color_spec(
-      kind = "identity",
-      colors = replace_na_color(colors, NA_color),
-      keep = rep(TRUE, n)
-    ))
+  source <- if (is.null(colors)) {
+    resolve_color_source(x, n, color_scheme)
+  } else {
+    list(kind = "identity", values = recycle_input(colors, n, "'colors'"))
   }
-
-  source <- resolve_color_source(x, n)
+  if (verbose) {
+    if (!is.null(source$column)) {
+      message(
+        "Using column ",
+        source$column,
+        " (",
+        names(x)[source$column],
+        ") for ",
+        if (source$kind == "identity") "literal colors" else "categories",
+        "."
+      )
+    } else if (source$kind == "row") {
+      message("Assigning one color per row.")
+    }
+    if (source$kind == "identity" && !is.null(color_scheme)) {
+      message("Using supplied colors, ignoring 'color_scheme'.")
+    }
+  }
   if (source$kind == "identity") {
+    values <- source$values
+    if (is.factor(values)) {
+      values <- as.character(values)
+    }
+    if (is.character(values)) {
+      values[values == ""] <- NA_character_
+    }
     return(color_spec(
       kind = "identity",
-      colors = replace_na_color(source$values, NA_color),
+      colors = replace_na_color(values, NA_color),
       keep = rep(TRUE, n)
     ))
   }
@@ -61,13 +79,23 @@ resolve_colors <- function(
 
   if (source$kind == "discrete") {
     labels <- source$values
+    if (is.factor(labels)) {
+      levels(labels)[levels(labels) == ""] <- NA_character_
+    } else {
+      labels[labels == ""] <- NA_character_
+    }
     category_names <- category_levels(labels)
     observed <- category_names[category_names %in% as.character(labels)]
-    if (is_named_palette(color_scheme)) {
-      category_names <- observed
+    if (!length(observed)) {
+      return(color_spec(
+        kind = "identity",
+        colors = replace_na_color(rep(NA_character_, n), NA_color),
+        keep = rep(TRUE, n)
+      ))
     }
     palette <- categorical_palette(
       category_names,
+      observed,
       color_scheme = color_scheme,
       rev = rev,
       verbose = verbose
@@ -87,7 +115,6 @@ resolve_colors <- function(
   if (is.null(num_colors)) {
     num_colors <- length(source$values)
   }
-  validate_num_colors(num_colors)
   values <- source$values
   finite <- is.finite(values)
   if (!is.null(top)) {
@@ -164,7 +191,7 @@ color_spec <- function(
   )
 }
 
-resolve_color_source <- function(x, n) {
+resolve_color_source <- function(x, n, color_scheme) {
   if (is.null(x)) {
     return(list(kind = "row"))
   }
@@ -172,17 +199,36 @@ resolve_color_source <- function(x, n) {
     if (nrow(x) != n) {
       stop("'x' data frame must have one row per coordinate.", call. = FALSE)
     }
-    color_name <- last_color_column_name(x)
-    if (!is.null(color_name)) {
-      return(list(kind = "identity", values = x[[color_name]]))
+    # Search by position so duplicate column names remain unambiguous.
+    group <- NULL
+    for (i in rev(seq_along(x))) {
+      values <- x[[i]]
+      if (
+        (!is.factor(values) && !is.character(values)) || !is.null(dim(values))
+      ) {
+        next
+      }
+      observed <- observed_labels(values)
+      if (!length(observed)) {
+        next
+      }
+      if (is_color_column(observed)) {
+        return(list(kind = "identity", values = values, column = i))
+      }
+      if (is.factor(values)) {
+        if (is.null(group) || !is.factor(x[[group]])) {
+          group <- i
+        }
+      } else if (
+        is.null(group) &&
+          anyDuplicated(observed) &&
+          length(unique(observed)) > 1L
+      ) {
+        group <- i
+      }
     }
-    factor_name <- last_factor_column_name(x)
-    if (!is.null(factor_name)) {
-      return(list(kind = "discrete", values = x[[factor_name]]))
-    }
-    character_name <- last_character_column_name(x)
-    if (!is.null(character_name)) {
-      return(list(kind = "discrete", values = x[[character_name]]))
+    if (!is.null(group)) {
+      return(list(kind = "discrete", values = x[[group]], column = group))
     }
     return(list(kind = "row"))
   }
@@ -192,13 +238,18 @@ resolve_color_source <- function(x, n) {
   if (is.numeric(x)) {
     return(list(kind = "continuous", values = x))
   }
-  if (is_color_column(x)) {
-    return(list(kind = "identity", values = x))
-  }
   if (is.factor(x) || is.character(x)) {
+    if (is.null(names(color_scheme)) && is_color_column(observed_labels(x))) {
+      return(list(kind = "identity", values = x))
+    }
     return(list(kind = "discrete", values = x))
   }
   list(kind = "row")
+}
+
+observed_labels <- function(x) {
+  labels <- as.character(x)
+  labels[!is.na(labels) & nzchar(labels)]
 }
 
 category_levels <- function(x) {
@@ -208,11 +259,17 @@ category_levels <- function(x) {
   levels(as.factor(x))
 }
 
-categorical_palette <- function(category_names, color_scheme, rev, verbose) {
+categorical_palette <- function(
+  category_names,
+  observed,
+  color_scheme,
+  rev,
+  verbose
+) {
   if (is_named_palette(color_scheme)) {
-    palette <- color_scheme[category_names]
+    palette <- color_scheme[observed]
     if (anyNA(palette)) {
-      missing <- category_names[is.na(palette)]
+      missing <- observed[is.na(palette)]
       stop(
         "Named 'color_scheme' is missing observed categories: ",
         paste(missing, collapse = ", "),
@@ -299,7 +356,8 @@ validate_top <- function(top, n_finite) {
       is.na(top) ||
       !is.finite(top) ||
       top < 1 ||
-      top != as.integer(top) ||
+      top > .Machine$integer.max ||
+      top != trunc(top) ||
       top > n_finite
   ) {
     stop(
@@ -356,83 +414,18 @@ validate_numeric_limits <- function(limits) {
   limits
 }
 
-# Looks at all the columns in a data frame, returning the name of the last
-# column which is a factor or NULL if there are no factors present.
-last_factor_column_name <- function(df) {
-  factor_name <- NULL
-  factor_names <- filter_column_names(df, is.factor)
-  if (length(factor_names) > 0) {
-    factor_name <- factor_names[length(factor_names)]
-  }
-  factor_name
-}
-
-# Looks at all the columns in a data frame, returning the name of the last
-# column which contains colors or NULL if there are no colors present.
-last_color_column_name <- function(df) {
-  color_column_name <- NULL
-  color_column_names <- filter_column_names(df, is_color_column)
-  if (length(color_column_names) > 0) {
-    color_column_name <- color_column_names[length(color_column_names)]
-  }
-  color_column_name
-}
-
-# Looks at all the columns in a data frame, returning the name of the last
-# column which is factor-like character data, or NULL if none is suitable.
-last_character_column_name <- function(df) {
-  char_name <- NULL
-  char_names <- filter_column_names(df, is_factorish)
-  if (length(char_names) > 0) {
-    char_name <- char_names[length(char_names)]
-  }
-  char_name
-}
-
-# returns TRUE if vector x consists of colors
+# col2rgb also accepts palette indices such as "1" and "009". Those are
+# common cluster labels. Validate all distinct candidates in one call.
 is_color_column <- function(x) {
-  if (is.numeric(x)) {
+  candidates <- unique(x)
+  if (!length(candidates) || any(grepl("^[0-9]", candidates))) {
     return(FALSE)
   }
-  candidates <- unique(x[!is.na(x)])
-  length(candidates) > 0 && all(is_color(candidates))
-}
-
-# Applies pred to each column in df and returns the names of each column that
-# returns TRUE.
-filter_column_names <- function(df, pred) {
-  names(df)[(vapply(df, pred, logical(1)))]
-}
-
-# Given a vector of character types x, returns a vector of the same length,
-# where each element is a boolean indicating if the element in x is a valid
-# color.
-# @note Taken from
-# <http://stackoverflow.com/questions/13289009/check-if-character-string-is-a-valid-color-representation>
-# @note numeric values are always seen as being valid colors!
-is_color <- function(x) {
-  vapply(
-    x,
-    function(X) {
-      tryCatch(
-        is.matrix(grDevices::col2rgb(X)),
-        error = function(e) {
-          FALSE
-        }
-      )
+  tryCatch(
+    {
+      grDevices::col2rgb(candidates)
+      TRUE
     },
-    logical(1)
+    error = function(e) FALSE
   )
-}
-
-# Given a vector of character, could it be usefully treated as a factor? To be
-# factor-like, should have more than one level but not as many as one level per
-# observation.
-is_factorish <- function(x) {
-  if (!methods::is(x, "character")) {
-    return(FALSE)
-  }
-  x_factor <- as.factor(x)
-  nlevels <- length(levels(x_factor))
-  nlevels > 1 && nlevels < length(x_factor)
 }

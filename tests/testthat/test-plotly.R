@@ -198,7 +198,11 @@ test_that("embed_plotly handles numeric limit clipping explicitly", {
 
   expect_equal(
     as.numeric(unclipped_trace$marker$color),
-    c(NA, 2, 3, 4, NA)
+    c(2, 3, 4)
+  )
+  expect_equal(
+    as.character(unclipped_trace$hovertext),
+    c("2: 2", "3: 3", "4: 4")
   )
 })
 
@@ -389,4 +393,121 @@ test_that("embed_plotly validates tooltip length at its public boundary", {
     embed_plotly(cbind(1:2, 3:4), tooltip = letters[1:3]),
     "length 1"
   )
+})
+
+test_that("Plotly translates R colors across marks and scales", {
+  skip_if_not_installed("plotly")
+  xy <- cbind(1:4, 4:1)
+  colors <- c("steelblue3", "grey50", "green", "purple")
+  hex <- c("#4F94CD", "#7F7F7F", "#00FF00", "#A020F0")
+  trace <- function(...) plotly::plotly_build(embed_plotly(xy, ...))$x$data[[1]]
+  expect_equal(as.vector(trace(colors = colors)$marker$color), hex)
+  expect_equal(as.vector(trace(color_scheme = colors)$marker$color), hex)
+  expect_equal(
+    as.vector(trace(factor(colors), text = letters[1:4])$textfont$color),
+    hex
+  )
+  numeric <- trace(1:4, color_scheme = colors, num_colors = 4)
+  expect_true(numeric$marker$showscale)
+  expect_equal(vapply(numeric$marker$colorscale, `[[`, "", 2), hex)
+  text <- trace(1:4, color_scheme = colors, num_colors = 4, text = letters[1:4])
+  expect_equal(as.vector(text$textfont$color), hex)
+  expect_null(text$marker$showscale)
+  css <- "rgba(1,2,3,0.4)"
+  expect_equal(as.vector(trace(colors = css)$marker$color), rep(css, 4))
+})
+
+test_that("Plotly splits numeric labels with alpha, missing rows and click IDs intact", {
+  skip_if_not_installed("plotly")
+  xy <- cbind(1:4, 4:1)
+  groups <- factor(c("1", "9", NA, "1"), levels = c("9", "1"))
+  colors <- c("1" = "#FF000040", "9" = "#00FF00C0")
+  incident <- list(edges = data.frame(from = 2L, to = 3L), mode = "incident")
+  for (labels in list(NULL, letters[1:4])) {
+    p <- embed_plotly(
+      xy,
+      groups,
+      color_scheme = colors,
+      alpha_scale = 0.5,
+      text = labels,
+      overlays = incident
+    )
+    traces <- plotly::plotly_build(p)$x$data
+    expect_equal(vapply(traces[2:3], `[[`, "", "name"), c("9", "1"))
+    for (t in traces[2:3]) {
+      rows <- which(groups == t$name)
+      expect_equal(as.integer(t$customdata), rows)
+      expect_equal(as.numeric(t$x), xy[rows, 1])
+      expect_equal(
+        as.character(t$hovertext),
+        paste0(rows, ": ", if (is.null(labels)) groups[rows] else labels[rows])
+      )
+      if (is.null(labels)) {
+        expect_equal(t$marker$color, colors[[t$name]])
+        expect_equal(t$marker$opacity, 0.5)
+      } else {
+        expect_equal(t$textfont$color, colors[[t$name]])
+        expect_equal(t$opacity, 0.5)
+      }
+    }
+    expect_equal(diff(p$jsHooks$render[[1]]$data$offsets), c(0, 1, 1, 0))
+    expect_identical(traces[[4]]$mode, "none")
+  }
+})
+
+test_that("missing Plotly marks leave coordinates and edges available without empty guides", {
+  skip_if_not_installed("plotly")
+  xy <- cbind(1:3, 3:1)
+  edges <- data.frame(from = 1L, to = 3L)
+  for (x in list(
+    factor(rep(NA, 3)),
+    factor(rep(NA, 3), levels = "a"),
+    rep(NA_character_, 3),
+    rep(NA_real_, 3)
+  )) {
+    p <- plotly::plotly_build(embed_plotly(xy, x, overlays = edges))
+    expect_false(p$x$layout$showlegend)
+    expect_equal(as.numeric(p$x$data[[1]]$x), c(1, 3, NA))
+    expect_identical(p$x$data[[2]]$mode, "none")
+    expect_equal(as.numeric(p$x$data[[2]]$x), c(1, 3))
+  }
+  for (x in list(c(NA, 2, NA), c(NA, "green", NA), factor(c(NA, "a", NA)))) {
+    for (label in list(NULL, letters[1:3])) {
+      p <- plotly::plotly_build(embed_plotly(
+        xy,
+        x,
+        text = label,
+        tooltip = letters[1:3]
+      ))
+      expect_equal(as.numeric(p$x$data[[1]]$x), 2)
+      expect_equal(as.character(p$x$data[[1]]$hovertext), "2: b")
+    }
+  }
+})
+
+test_that("Plotly strokes use CSS decimal points independently of OutDec", {
+  skip_if_not_installed("plotly")
+  xy <- cbind(1:4, c(2, 3, 1, 4))
+  edges <- data.frame(from = 1:3, to = 2:4, weight = c(0, .5, 1))
+  stroke <- function(spec) {
+    traces <- plotly::plotly_build(embed_plotly(xy, overlays = spec))$x$data
+    vapply(traces[-length(traces)], function(t) t$line$color, "")
+  }
+  old <- options(OutDec = ",")
+  on.exit(options(old))
+  expect_equal(stroke(edges), "rgba(64,64,64,0.25)")
+  expect_equal(
+    stroke(list(edges = edges, mode = "incident")),
+    "rgba(64,64,64,0.7)"
+  )
+  expect_equal(
+    stroke(list(
+      edges = edges,
+      route = "hammer",
+      alpha = "weight",
+      alpha_bins = 3
+    )),
+    paste0("rgba(64,64,64,", c("0.01", "0.13", "0.25"), ")")
+  )
+  expect_identical(getOption("OutDec"), ",")
 })

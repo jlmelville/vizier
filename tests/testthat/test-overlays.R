@@ -81,3 +81,31 @@ test_that("sparse column order preserves IDs and falls back for irregular edges"
   expect_error(pairs(transform(edges, from = c(1L, 2L, NA_integer_))), "'from'")
   expect_error(pairs(transform(edges, to = c(3L, 3L, 5L))), "'to'")
 })
+
+test_that("sparse edge weights are finite after combining entries and dropping loops", {
+  skip_if_not_installed("Matrix")
+  graph <- function(x) {
+    Matrix::sparseMatrix(
+      i = c(1, 1, 2, 2),
+      j = c(1, 2, 3, 3),
+      x = c(NA_real_, x, 1, -1),
+      symmetric = TRUE,
+      dims = c(4, 4),
+      repr = "T"
+    )
+  }
+  for (x in c(NA_real_, NaN, Inf, -Inf)) {
+    expect_error(embed_edges(graph(x)), "finite")
+  }
+  edges <- embed_edges(graph(0.5))
+  expect_identical(edges$weight, 0.5)
+  expect_identical(attr(edges, "n_vertices"), 4L)
+})
+
+test_that("rank cutoffs still validate the unused tail of each row", {
+  nn <- list(idx = rbind(c(1, 2, 3), c(2, 1, 3), c(3, 2, 1)))
+  nn$dist <- rbind(0:2, c(0, 2, 1), 0:2)
+  expect_error(embed_edges(nn, "nearest"), "ranked in row 2")
+  nn$idx[3, 3] <- 4
+  expect_error(embed_edges(nn, k = 1), "row IDs")
+})

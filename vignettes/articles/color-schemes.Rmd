@@ -19,10 +19,15 @@ pca_iris <- stats::prcomp(iris[, -5], retx = TRUE, rank. = 2)
 
 Vizier derives the mapping behavior from the value supplied as `x`:
 
-- A factor or character vector is categorical. Each observed value receives
-  one color from the palette.
+- Factors and character vectors supply categories, including labels like
+  `"1"` and `"9"`. If every observed value is a color name or hex code,
+  Vizier uses those colors directly. A named `color_scheme` on a directly
+  supplied vector makes even `"red"` and `"blue"` category labels. Empty
+  labels count as missing.
 - A numeric vector is continuous. Values are mapped across a color ramp, so an
-  ordered palette is usually the right choice.
+  ordered palette is usually the right choice. `num_colors` sets the palette
+  size. Base graphics and Plotly text use the resulting swatches. ggplot2 and
+  Plotly markers interpolate between them. Plotly text has no colorbar.
 - `colors` supplies literal per-observation colors and bypasses palette
   mapping.
 
@@ -77,7 +82,18 @@ embed_plot(pca_iris$x, iris$Species, color_scheme = species_colors)
 ![Setosa in black, versicolor in red, and virginica in gray](img/embed_ex_custom.png "Custom category colors")
 
 The two calls produce the same full-data plot here. For a named mapping, extra
-names are ignored and every observed category must have a color.
+names are ignored and every observed category must have a color. To add a
+base graphics legend after the second call, reuse the same named vector.
+
+```r
+graphics::legend(
+  "topleft",
+  legend = names(species_colors),
+  col = species_colors,
+  pch = 20,
+  bty = "n"
+)
+```
 
 If an unnamed vector has fewer colors than Vizier needs, Vizier interpolates
 between its colors. That is appropriate only when the vector represents a

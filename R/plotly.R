@@ -3,79 +3,24 @@
 #' Plots the embedded coordinates, with each point colored by a specified
 #' color, using Plotly.
 #'
-#' This will open a web browser if you are using the R CLI. In RStudio, it
-#' will put the plot in RStudio's Plots tab.
+#' Printing the widget displays the plot in a web browser or the RStudio
+#' Viewer pane.
 #'
 #' More information on plotly is available at its website,
 #' <https://plotly.com/r/>.
 #'
-#' The `x` argument can be used to provide a suitable vector of colors
-#' from either a data frame or vector.
+#' @details
+#' See [embed_plot()] for color selection and palette options. Numeric markers
+#' use an interpolated scale and an optional colorbar. Numeric text uses the
+#' palette colors directly without a colorbar. Missing colors hide points and
+#' labels while retaining the coordinate extent and graph edges.
 #'
-#' If a data frame is provided, then a vector of colors will be looked for. If
-#' it's present, it will be used as the `colors` argument directly.
-#' Otherwise, a factor column will be looked for, and each level will be mapped
-#' to a different color. Otherwise, one color will be used for each point. If
-#' more than one column of a type is found in the data frame, the last one
-#' encountered is used.
-#'
-#' If a vector is provided, a similar procedure to the data frame is used when
-#' mapping from its content to a vector of colors. Additionally, a numeric vector
-#' can be provided, which will be linearly mapped to a color scheme.
-#'
-#' The `color_scheme` parameter can be one of:
-#'
-#' - A palette function that takes an integer `n` and returns a vector of colors,
-#'   e.g. [grDevices::rainbow()]. For some other applicable functions, see the
-#'   `Palettes` help page in the `grDevices` package (e.g. by running the
-#'   `?rainbow` command).
-#' - A vector of colors making up a custom color scheme of your own devising,
-#'   e.g. `c("red", "green", "blue")`. There must be at least two colors in the
-#'   list.
-#' - The name of a color scheme provided by the
-#'   [paletteer](https://cran.r-project.org/package=paletteer) package, in the
-#'   form `"package::palette"`. Some examples include
-#'   `"dutchmasters::milkmaid"`, `"cartography::green.pal"`,
-#'   `"viridis::inferno"` and `"RColorBrewer::Dark2"`. If more colors are
-#'   required than supported by the color scheme, interpolation will be used to
-#'   create the required number of colors.
-#'
-#' Numeric vectors use a sequential HCL Viridis palette by default. Factor and
-#' directly supplied character vectors use the built-in `"Polychrome 36"`
-#' palette in stable order when available, and an HCL Dynamic palette otherwise.
-#' If `x` is omitted, the same categorical palette rule assigns one color per
-#' row. Data-frame character columns remain eligible only when they are
-#' conservatively factor-like, so identifier columns are not inferred as
-#' categories.
-#'
-#' A fully named `color_scheme` vector maps observed category values by name;
-#' extra entries are ignored and missing entries are an error. `rev = TRUE`
-#' reverses generated palettes or continuous scales before mapping them to rows,
-#' but does not reorder explicit per-observation colors.
-#'
-#' @param coords Matrix of embedded coordinates, with as many rows as
-#'   observations, and 2 columns.
-#' @param x Either a data frame or a column that can be used to derive a
-#'   suitable vector of colors. Ignored if `colors` is provided.
-#' @param colors Vector containing colors for each coordinate.
-#' @param color_scheme A color scheme. See Details. Ignored if `colors`
-#'   is specified.
-#' @param num_colors Number of distinct colors to use in the palette, when
-#'   `x` is a numeric vector, on the assumption that the palette is continuous
-#'   (which it probably should be). Ignored if `x` is not a numeric vector. If
-#'   set to `NULL`, it will be set to `length(x)`.
-#' @param alpha_scale Scale the opacity alpha of the colors, between 0 and 1.
-#'   Useful for increasing the transparency of points, especially with large
-#'   plots with lots of overlap.
-#' @param limits The range that the colors should map over when mapping from a
-#'  numeric vector. If not specified, then the range of `x`. This is useful
-#'  if there is some external absolute scale that should be used. Ignored if
-#'  `x` is not a numeric vector.
+#' @inheritParams embed_plot
 #' @param clip_limit_values If `TRUE` (the default) and `limits` is provided,
 #'   then any value that lies outside the `limits` is clipped to the limiting
 #'   values. If `tooltip = NULL` then the original values will be preserved in
 #'   the tooltip. If `clip_limit_values = FALSE`, then values outside the
-#'   `limits` will be shown in the "missing" color.
+#'   `limits` will be hidden.
 #' @param cex Size of the points. Ignored if `text` is provided.
 #' @param text Vector of label text to display instead of a point, including for
 #'   numeric color scales. If the labels are long or the data set is large, this
@@ -94,29 +39,8 @@
 #'   hovered over. Without it, hover text uses `text`, then resolved labels, and
 #'   always retains the original row-number prefix. Explicit colors alone are
 #'   not used as hover labels.
-#' @param title Title for the plot.
-#' @param show_legend If `TRUE`, display a categorical legend or numeric
-#'   colorbar when a suitable value is provided as `x` (or one can be found).
-#' @param equal_axes If `TRUE`, use a common coordinate range and equal physical
-#'   units on the X and Y axes.
-#' @param pc_axes If `TRUE`, the `coords` are replaced by the
-#'   first two (unscaled) principal components, which should have the effect of
-#'   rotating the data (with a potential reflection) so the main variance aligns
-#'   along the X-axis. Should not have any other scaling effect.
-#' @param xlim Vector of two numeric values to give the numeric extent of the
-#'   X-axis after any PCA rotation. Ignored if `equal_axes = TRUE`.
-#' @param ylim Vector of two numeric values to give the numeric extent of the
-#'   Y-axis after any PCA rotation. Ignored if `equal_axes = TRUE`.
-#' @param rev Logical indicating whether generated palettes or continuous scales
-#'   should be reversed. Explicit `colors` are unchanged.
-#' @param verbose If `TRUE`, log messages to the console, mainly when
-#'   searching for a suitable color column in a dataframe.
-#' @param fixed_aspect If `TRUE`, use equal physical units on the X and Y axes.
-#'   With `equal_axes = FALSE`, supplied `xlim` and `ylim` are retained and
-#'   omitted limits are determined separately for each axis. `equal_axes = TRUE`
-#'   always uses a common coordinate range and equal physical units, regardless
-#'   of `fixed_aspect`. Renderer padding and aspect constraints may expand the
-#'   visible ranges.
+#' @param show_legend Show a categorical legend or numeric marker colorbar.
+#' @return A Plotly widget.
 #' @export
 #' @examplesIf interactive()
 #' # Embed with PCA
@@ -191,14 +115,10 @@ embed_plotly <- function(
     )
   }
 
-  validate_logical_scalar(clip_limit_values, "'clip_limit_values'")
   validate_logical_scalar(show_legend, "'show_legend'")
   validate_logical_scalar(equal_axes, "'equal_axes'")
   validate_logical_scalar(fixed_aspect, "'fixed_aspect'")
   validate_logical_scalar(pc_axes, "'pc_axes'")
-  validate_logical_scalar(rev, "'rev'")
-  validate_logical_scalar(verbose, "'verbose'")
-  validate_alpha_scale(alpha_scale)
   validate_cex(cex)
   coord_res <- prepare_coords(
     coords,
@@ -226,7 +146,8 @@ embed_plotly <- function(
     alpha_scale = alpha_scale,
     rev = rev,
     verbose = verbose,
-    clip_limit_values = clip_limit_values
+    clip_limit_values = clip_limit_values,
+    map_colors = !is.null(text)
   )
 
   incident <- is.list(overlays) &&
@@ -246,100 +167,69 @@ embed_plotly <- function(
     overlays <- overlays$edges
   }
   overlay <- resolve_overlay(overlays, coords, color_res$keep, pc_axes)
-  rows <- which(color_res$keep)
-  labels <- color_res$labels
-  if (is.factor(labels)) {
-    labels <- droplevels(labels)
-  }
-  hover_text <- plotly_hover_text(
-    n = length(rows),
-    row_ids = rows,
-    tooltip = if (is.null(tooltip)) NULL else tooltip[rows],
-    text = if (is.null(text)) NULL else text[rows],
-    labels = if (is.null(labels)) NULL else labels[rows]
-  )
-
-  if (color_res$kind == "discrete") {
-    p <- plotly::plot_ly(
-      x = coords[rows, 1],
-      y = coords[rows, 2],
-      color = ~labels,
-      colors = color_res$palette,
-      type = "scatter",
-      mode = if (is.null(text)) "markers" else "text",
-      opacity = if (is.null(text)) NULL else alpha_scale,
-      text = if (is.null(text)) hover_text else text[rows],
-      hovertext = hover_text,
-      hoverinfo = "text",
-      marker = if (is.null(text)) {
-        list(size = cex * 6, opacity = alpha_scale)
-      } else {
-        NULL
-      }
-    )
-    layout_show_legend <- show_legend
-  } else if (color_res$kind == "continuous") {
-    marker <- list(
-      size = cex * 6,
-      opacity = alpha_scale,
-      color = color_res$mapped_values[rows],
-      colorscale = plotly_colorscale(color_res$palette),
-      showscale = show_legend
-    )
-    if (!is.null(color_res$limits)) {
-      marker$cmin <- color_res$limits[1]
-      marker$cmax <- color_res$limits[2]
-    }
-    if (show_legend) {
-      marker$colorbar <- list(title = "")
-    }
-    p <- plotly::plot_ly(
-      x = coords[rows, 1],
-      y = coords[rows, 2],
-      type = "scatter",
-      mode = if (is.null(text)) "markers" else "text",
-      text = if (is.null(text)) hover_text else text[rows],
-      hovertext = hover_text,
-      hoverinfo = "text",
-      marker = if (is.null(text)) marker else NULL,
-      opacity = if (is.null(text)) NULL else alpha_scale,
-      textfont = if (is.null(text)) {
-        NULL
-      } else {
-        list(color = color_res$colors[rows])
-      }
-    )
-    layout_show_legend <- FALSE
+  # Missing colors hide marks, without filtering the graph or its coordinate frame.
+  discrete <- color_res$kind == "discrete"
+  continuous <- color_res$kind == "continuous"
+  values <- if (discrete) {
+    factor(color_res$labels, levels = names(color_res$palette))
+  } else if (continuous) {
+    color_res$mapped_values
   } else {
-    if (!is.null(text)) {
-      p <- plotly::plot_ly(
-        x = coords[rows, 1],
-        y = coords[rows, 2],
-        type = "scatter",
-        mode = "text",
-        opacity = alpha_scale,
-        text = text[rows],
-        hovertext = hover_text,
-        hoverinfo = "text",
-        textfont = list(color = color_res$colors[rows])
-      )
-    } else {
-      p <- plotly::plot_ly(
-        x = coords[rows, 1],
-        y = coords[rows, 2],
-        type = "scatter",
-        mode = "markers",
-        text = hover_text,
-        hovertext = hover_text,
-        hoverinfo = "text",
-        marker = list(
-          size = cex * 6,
-          opacity = alpha_scale,
-          color = color_res$colors[rows]
-        )
-      )
+    color_res$colors
+  }
+  rows <- which(!is.na(values))
+  layout_show_legend <- discrete && show_legend && length(rows) > 0L
+  if (!length(rows)) {
+    p <- plotly::plot_ly(
+      x = range(coords[, 1]),
+      y = range(coords[, 2]),
+      type = "scatter",
+      mode = "none",
+      hoverinfo = "skip"
+    )
+  } else {
+    hover <- plotly_hover_text(
+      n = length(rows),
+      row_ids = rows,
+      tooltip = tooltip[rows],
+      text = text[rows],
+      labels = color_res$labels[rows]
+    )
+    marker <- textfont <- NULL
+    if (is.null(text)) {
+      marker <- list(size = cex * 6, opacity = alpha_scale)
+      if (continuous) {
+        # A single surviving numeric value must still serialize as an array.
+        marker$color <- I(values[rows])
+        marker$colorscale <- plotly_colorscale(color_res$palette)
+        marker$showscale <- show_legend
+        marker$cmin <- color_res$limits[1]
+        marker$cmax <- color_res$limits[2]
+        if (show_legend) {
+          marker$colorbar <- list(title = "")
+        }
+      } else if (!discrete) {
+        marker$color <- plotly_colors(values[rows])
+      }
+    } else if (!discrete) {
+      textfont <- list(color = plotly_colors(color_res$colors[rows]))
     }
-    layout_show_legend <- FALSE
+    p <- plotly::plot_ly(
+      x = coords[rows, 1],
+      y = coords[rows, 2],
+      type = "scatter",
+      mode = if (is.null(text)) "markers" else "text",
+      split = if (discrete) values[rows] else NULL,
+      text = if (is.null(text)) hover else text[rows],
+      hovertext = hover,
+      hoverinfo = "text",
+      marker = marker,
+      opacity = if (is.null(text)) NULL else alpha_scale,
+      textfont = textfont
+    )
+    if (incident) {
+      p$x$attrs[[1L]]$customdata <- rows
+    }
   }
   p <-
     plotly::layout(
@@ -363,21 +253,44 @@ embed_plotly <- function(
       ),
       showlegend = layout_show_legend
     )
+  if (!discrete && length(rows) == n && is.null(overlay)) {
+    return(p)
+  }
+  p <- plotly::plotly_build(p)
+  if (discrete) {
+    # Plotly's discrete color mapping discards embedded alpha. Split first,
+    # then assign a scalar per trace so singleton groups stay aligned too.
+    palette <- plotly_colors(color_res$palette)
+    names(palette) <- names(color_res$palette)
+    p$x$data <- lapply(p$x$data, function(trace) {
+      color <- palette[[trace$name]]
+      if (is.null(text)) {
+        trace$marker$color <- color
+      } else {
+        trace$textfont$color <- color
+      }
+      trace
+    })
+  }
+  if (length(rows) > 0L && length(rows) < n) {
+    p$x$data[[length(p$x$data) + 1L]] <- list(
+      type = "scatter",
+      mode = "none",
+      hoverinfo = "skip",
+      showlegend = FALSE,
+      x = range(coords[, 1]),
+      y = range(coords[, 2])
+    )
+  }
   if (is.null(overlay)) {
     return(p)
   }
-  if (incident) {
-    # Plotly will split these IDs alongside the coordinates for each category.
-    p$x$attrs[[1L]]$customdata <- rows
-  }
-  # Build point traces first to preserve palettes and category splits.
-  p <- plotly::plotly_build(p)
   pairs <- overlay$pairs
   if (incident) {
     traces <- list(plotly_edge_trace(numeric(), numeric(), 0.7, width = 1.5))
     p <- add_incident_handler(p, pairs, coords)
   } else if (!is.null(overlay$paths)) {
-    traces <- lapply(path_batches(overlay$paths), function(batch) {
+    traces <- lapply(path_batches(overlay), function(batch) {
       plotly_edge_trace(batch$x, batch$y, batch$alpha)
     })
   } else {
@@ -390,6 +303,13 @@ embed_plotly <- function(
 }
 
 plotly_edge_trace <- function(x, y, alpha, width = 1) {
+  alpha <- format(
+    alpha,
+    digits = 15L,
+    decimal.mark = ".",
+    scientific = FALSE,
+    trim = TRUE
+  )
   list(
     type = "scatter",
     mode = "lines",
@@ -422,7 +342,41 @@ add_incident_handler <- function(p, pairs, coords) {
   htmlwidgets::onRender(p, readLines(handler, warn = FALSE), data = graph)
 }
 
+# R and CSS disagree even on common names like green and purple. Preserve
+# hex and CSS-only inputs while translating R names once per distinct color.
+plotly_colors <- function(colors) {
+  colors <- as.character(colors)
+  convert <- !startsWith(colors, "#") & !is.na(colors)
+  if (any(convert)) {
+    keys <- unique(colors[convert])
+    hex <- vapply(
+      keys,
+      function(key) {
+        rgba <- tryCatch(
+          grDevices::col2rgb(key, alpha = TRUE),
+          error = function(e) NULL
+        )
+        if (is.null(rgba)) {
+          return(key)
+        }
+        grDevices::rgb(
+          rgba[1],
+          rgba[2],
+          rgba[3],
+          alpha = if (rgba[4] < 255) rgba[4] else NULL,
+          maxColorValue = 255
+        )
+      },
+      character(1),
+      USE.NAMES = FALSE
+    )
+    colors[convert] <- hex[match(colors[convert], keys)]
+  }
+  colors
+}
+
 plotly_colorscale <- function(colors) {
+  colors <- plotly_colors(colors)
   if (length(colors) == 1) {
     colors <- rep(colors, 2)
   }

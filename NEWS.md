@@ -1,5 +1,19 @@
 # vizier (development version)
 
+- Numeric strings such as `"1"` and `"9"` are category labels. A named palette
+  on a direct factor or character vector also maps labels that are color names.
+  Data-frame inference skips empty factors and unique identifiers, and
+  `verbose = TRUE` reports the column choice. Empty labels count as missing.
+- Literal factor colors now keep their transparency and missing-color replacements.
+  Plotly respects R color names and embedded alpha, hides marks with missing colors
+  (including values outside unclipped limits), and draws edges under decimal-comma settings.
+- Palette functions must return the requested number of colors. Sparse graphs
+  must have finite off-diagonal weights.
+- Hammer keeps a single edge straight and coincident endpoints fixed. To reduce
+  detours on short edges, each sample can move at most a quarter of the endpoint
+  distance from its straight-line position. Prepare saved overlays again to get
+  the new paths. Drawing prepared overlays and selecting ranks use less memory.
+
 - Hammer edge bundling now runs in vizier. To prepare large graphs in parallel, add
   `n_threads = 4L` to the Hammer specification. Thread counts produce the same paths.
   Preparation uses less memory and no longer requires igraph or edgebundle. The router reuses

@@ -43,8 +43,14 @@ computes the paths for that call.
 }
 \details{
 The native router samples each edge at 50 points and moves
-them toward shared density ridges over 12 iterations. Membership weights
-affect opacity. Drawing the result reuses the stored paths.
+them toward shared density ridges over 12 iterations. A single retained
+edge stays straight. Coincident endpoints give a constant path. To limit
+detours, the finished curve is scaled toward its straight line until
+each sample lies within one quarter of the endpoint distance of its
+corresponding straight-line sample. The surrounding graph can still
+change the bend. Use straight edges to inspect individual connections.
+
+Membership weights affect opacity. Drawing the result reuses the stored paths.
 Use the same coordinate rows and \code{pc_axes} setting in each plot.
 A display filter such as \code{top} hides whole paths.
 To route a different graph, subset the edges before preparing.
@@ -61,6 +67,7 @@ Grouping preserves the endpoints and can change the curve between them.
 
 Plotly uses one line trace per distinct displayed opacity. Set
 \code{alpha_bins = 4L} on a copy to limit that widget to four edge traces.
+All 50 samples per edge still go to the browser.
 }
 \examples{
 xy <- as.matrix(iris[1:8, c("Sepal.Length", "Sepal.Width")])

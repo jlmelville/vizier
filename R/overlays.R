@@ -8,6 +8,7 @@
 #'   observations. Examples include a uwot metric block (`fit$nn[[1]]`) and
 #'   a neighbor graph returned by rnndescent. Alternatively, supply a square,
 #'   symmetric numeric sparse Matrix, such as a uwot `fit$fgraph`.
+#'   Off-diagonal weights must be finite. Diagonal entries are ignored.
 #' @param select For ranked neighbors, `"all"`, `"nearest"` (rank one), or
 #'   `"furthest"` (the last retained input-space neighbor in each row).
 #'   Sparse graphs support only `"all"` because directional ranks are lost.
@@ -52,6 +53,9 @@ embed_edges <- function(x, select = "all", k = NULL) {
     }
     upper <- Matrix::triu(Matrix::drop0(x), k = min(1L, ncol(x)))
     entries <- Matrix::summary(upper)
+    if (any(!is.finite(entries$x))) {
+      stop("Off-diagonal graph weights must be finite.", call. = FALSE)
+    }
     edges <- data.frame(from = entries$i, to = entries$j, weight = entries$x)
     n <- nrow(x)
   } else {
@@ -131,20 +135,33 @@ ranked_edges <- function(idx, distance, select, k) {
       call. = FALSE
     )
   }
-  from <- rep(rows, counts)
-  rank <- sequence(counts)
-  keep <- switch(
-    select,
-    all = if (is.null(k)) rep(TRUE, length(rank)) else rank <= k,
-    nearest = rank == 1L,
-    furthest = rank == (if (is.null(k)) counts[from] else k)
-  )
-  positions <- cbind(from, as.integer(unlist(columns, use.names = FALSE)))
-  positions <- positions[keep, , drop = FALSE]
+  # Pick ranks before building the two-column matrix of input positions.
+  columns <- as.integer(unlist(columns, use.names = FALSE))
+  if (select == "all" && is.null(k)) {
+    from <- rep(rows, counts)
+    rank <- sequence(counts)
+  } else {
+    if (select == "furthest") {
+      from <- which(counts > 0L)
+      rank <- if (is.null(k)) {
+        counts[from]
+      } else {
+        rep.int(as.integer(k), length(from))
+      }
+    } else {
+      limit <- if (select == "nearest") 1L else k
+      retained <- pmin(counts, limit)
+      from <- rep(rows, retained)
+      rank <- sequence(retained)
+    }
+    starts <- cumsum(counts) - counts
+    columns <- columns[starts[from] + rank]
+  }
+  positions <- cbind(from, columns)
   edges <- data.frame(
-    from = from[keep],
+    from = from,
     to = as.integer(idx[positions]),
-    rank = rank[keep]
+    rank = rank
   )
   if (!is.null(distance)) {
     edges$distance <- distance[positions]

@@ -11,3 +11,8 @@
 [data-bs-theme="dark"] [data-figure-modal] img {
   filter: none !important;
 }
+
+/* knitr gives Plotly widgets a fixed width even on narrow screens. */
+main .plotly.html-widget {
+  max-width: 100%;
+}

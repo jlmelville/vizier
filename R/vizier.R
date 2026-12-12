@@ -3,23 +3,22 @@
 #' Plots the embedded coordinates, with each point colored by a specified
 #' color.
 #'
-#' The `x` argument can be used to provide a suitable vector of colors
-#' from either a data frame or vector.
+#' @details
+#' Use `colors` to specify literal colors. Otherwise, a numeric `x` uses a
+#' continuous scale. Factor and character vectors supply categories, including
+#' numeric labels such as `"1"` and `"9"`. If all observed values are R color
+#' names or hex codes, they supply literal colors instead. To treat color
+#' names as labels, pass the vector directly with a fully named `color_scheme`.
+#' Empty category labels are treated as missing.
 #'
-#' If a data frame is provided, then a vector of colors will be looked for. If
-#' it's present, it will be used as the `colors` argument directly.
-#' Otherwise, a factor column will be looked for, and each level will be mapped
-#' to a different color. Otherwise, one color will be used for each point. If
-#' more than one column of a type is found in the data frame, the last one
-#' encountered is used.
-#'
-#' If a vector is provided, a similar procedure to the data frame is used when
-#' mapping from its content to a vector of colors. Additionally, a numeric
-#' vector can be provided, which will be linearly mapped to a color scheme.
+#' For a data frame, Vizier looks first for a column of literal colors, then
+#' a factor with observed values, then a character column with at least two
+#' distinct observed values and at least one repeat. Within each type the
+#' last suitable column wins. If none qualifies, Vizier colors by row.
 #'
 #' The `color_scheme` parameter can be one of:
 #'
-#' - A palette function that takes an integer `n` and returns a vector of colors,
+#' - A palette function that takes an integer `n` and returns exactly `n` colors,
 #'   e.g. [grDevices::rainbow()]. For some other applicable functions, see the
 #'   `Palettes` help page in the `grDevices` package (e.g. by running the
 #'   `?rainbow` command).
@@ -38,16 +37,12 @@
 #'   function is not available prior to R 4.0. For more details, see
 #'   <https://developer.r-project.org/Blog/public/2019/11/21/a-new-palette-for-r/index.html>.
 #'
-#' Numeric vectors use a sequential HCL Viridis palette by default. Factor and
-#' directly supplied character vectors use the built-in `"Polychrome 36"`
-#' palette in stable order when available, and an HCL Dynamic palette otherwise.
-#' If `x` is omitted, the same categorical palette rule assigns one color per
-#' row. Data-frame character columns remain eligible only when they are
-#' conservatively factor-like, so identifier columns are not inferred as
-#' categories.
+#' Numeric vectors default to HCL Viridis. Categories and row colors default
+#' to the first colors of `"Polychrome 36"` when available and sufficient,
+#' with HCL Dynamic as the fallback.
 #'
-#' A fully named `color_scheme` vector maps observed category values by name;
-#' extra entries are ignored and missing entries are an error. `rev = TRUE`
+#' A fully named `color_scheme` vector maps observed categories by name.
+#' Extra entries are ignored and missing entries are an error. `rev = TRUE`
 #' reverses generated palettes or continuous scales before mapping them to rows,
 #' but does not reorder explicit per-observation colors.
 #'
@@ -59,23 +54,24 @@
 #' @param x Either a data frame or a column that can be used to derive a
 #'  suitable vector of colors. Ignored if `colors` is provided.
 #' @param colors A single color or one color per observation.
-#' @param color_scheme A color scheme. See Details. Ignored if `colors`
-#'  is specified.
+#' @param color_scheme A palette name, function, or color vector as described
+#'   in [embed_plot()]. Ignored if `colors` is specified.
 #' @param alpha_scale Scale the opacity alpha of the colors, between 0 and 1.
 #'   Useful for increasing the transparency of points, especially with large
 #'   plots with lots of overlap.
-#' @param num_colors Number of distinct colors to use in the palette, when
-#'   `x` is a numeric vector, on the assumption that the palette is continuous
-#'   (which it probably should be). Ignored if `x` is not a numeric vector. If
-#'   set to `NULL`, it will be set to `length(x)`.
+#' @param num_colors Palette size for a numeric `x`. Use `NULL` for
+#'   `length(x)`. Base graphics uses these colors directly. Continuous ggplot2
+#'   scales and Plotly markers interpolate between them.
 #' @param limits The range that the colors should map over when mapping from a
 #'  numeric vector. If not specified, then the range of `x`. This is useful
 #'  if there is some external absolute scale that should be used. Ignored if
 #'  `x` is not a numeric vector.
 #' @param top If not `NULL`, only this many finite values from a directly
 #'   supplied numeric `x` are displayed. Values are selected in decreasing order
-#'   with existing row order breaking ties.
-#' @param cex Size of the points. Ignored if `text` is provided.
+#'   with existing row order breaking ties. Base graphics frames all rows,
+#'   while ggplot2 frames the selected rows. Set `xlim` and `ylim` for a
+#'   common view.
+#' @param cex Size multiplier for points or text.
 #' @param text Vector of label text to display instead of a point. If the labels
 #'  are long or the data set is large, this is unlikely to be very legible, but
 #'  is occasionally useful.
@@ -189,9 +185,6 @@ embed_plot <- function(
   validate_logical_scalar(fixed_aspect, "'fixed_aspect'")
   validate_logical_scalar(pc_axes, "'pc_axes'")
   validate_logical_scalar(show_axes, "'show_axes'")
-  validate_logical_scalar(rev, "'rev'")
-  validate_logical_scalar(verbose, "'verbose'")
-  validate_alpha_scale(alpha_scale)
   validate_cex(cex)
   coord_res <- prepare_coords(
     coords,
@@ -276,9 +269,11 @@ embed_plot <- function(
 
 draw_base_overlay <- function(overlay, coords) {
   if (!is.null(overlay$paths)) {
-    for (batch in path_batches(overlay$paths)) {
-      color <- grDevices::rgb(64 / 255, 64 / 255, 64 / 255, batch$alpha)
-      graphics::lines(batch$x, batch$y, col = color)
+    batches <- path_batches(overlay)
+    alpha <- vapply(batches, `[[`, numeric(1), "alpha")
+    colors <- grDevices::rgb(64 / 255, 64 / 255, 64 / 255, alpha)
+    for (i in seq_along(batches)) {
+      graphics::lines(batches[[i]]$x, batches[[i]]$y, col = colors[i])
     }
   } else if (!is.null(overlay$pairs)) {
     segments <- overlay_segments(overlay$pairs, coords)

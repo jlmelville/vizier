@@ -24,8 +24,14 @@
 #'   axis setting and editable opacity settings. The `edge_id` in both tables
 #'   identifies the original input edge row.
 #' @details The native router samples each edge at 50 points and moves
-#'   them toward shared density ridges over 12 iterations. Membership weights
-#'   affect opacity. Drawing the result reuses the stored paths.
+#'   them toward shared density ridges over 12 iterations. A single retained
+#'   edge stays straight. Coincident endpoints give a constant path. To limit
+#'   detours, the finished curve is scaled toward its straight line until
+#'   each sample lies within one quarter of the endpoint distance of its
+#'   corresponding straight-line sample. The surrounding graph can still
+#'   change the bend. Use straight edges to inspect individual connections.
+#'
+#'   Membership weights affect opacity. Drawing the result reuses the stored paths.
 #'   Use the same coordinate rows and `pc_axes` setting in each plot.
 #'   A display filter such as `top` hides whole paths.
 #'   To route a different graph, subset the edges before preparing.
@@ -42,6 +48,7 @@
 #'
 #'   Plotly uses one line trace per distinct displayed opacity. Set
 #'   `alpha_bins = 4L` on a copy to limit that widget to four edge traces.
+#'   All 50 samples per edge still go to the browser.
 #' @export
 #' @examples
 #' xy <- as.matrix(iris[1:8, c("Sepal.Length", "Sepal.Width")])
@@ -98,8 +105,12 @@ prepare_hammer <- function(coords, overlay, pc_axes) {
   overlay$quality <- quality
   input <- overlay$edges
   edges <- overlay_pairs(input, nrow(coords), rep(TRUE, nrow(coords)))
-  if (!is.null(input[["weight"]])) {
-    edges$weight <- input[edges$edge_id, , drop = FALSE][["weight"]]
+  weight <- input[["weight"]]
+  if (!is.null(weight)) {
+    if (!is.null(dim(weight))) {
+      stop("The weight column must be a vector.", call. = FALSE)
+    }
+    edges$weight <- weight[edges$edge_id]
   }
   overlay$edges <- edges
   overlay_alpha(overlay, validate_only = TRUE)
@@ -228,27 +239,39 @@ resolve_overlay <- function(overlays, coords, keep, pc_axes) {
     return(NULL)
   }
   edges <- overlays$edges
-  visible <- keep[edges$from] & keep[edges$to]
-  paths <- overlays$paths
-  paths <- paths[paths$edge_id %in% edges$edge_id[visible], , drop = FALSE]
   alpha <- overlay_alpha(overlays)
-  if (!nrow(paths)) {
+  visible <- keep[edges$from] & keep[edges$to]
+  if (!any(visible)) {
     return(NULL)
   }
-  paths$alpha <- alpha[match(paths$edge_id, edges$edge_id)]
-  list(paths = paths)
+
+  # Preparation writes one fixed-size block per retained edge, in table
+  # order. Original IDs may have gaps after removing loops and duplicates.
+  paths <- overlays$paths
+  samples <- nrow(paths) %/% nrow(edges)
+  if (!all(visible)) {
+    paths <- paths[rep(visible, each = samples), , drop = FALSE]
+    alpha <- alpha[visible]
+  }
+  list(paths = paths, alpha = alpha, samples = samples)
 }
 
-# A stroke can contain many paths at the same opacity. Break it between edges.
-path_batches <- function(paths) {
-  opacities <- unique(paths$alpha)
-  groups <- split(seq_len(nrow(paths)), match(paths$alpha, opacities))
-  lapply(unname(groups), function(rows) {
-    ids <- paths$edge_id[rows]
-    pos <- seq_along(rows) + cumsum(c(FALSE, diff(ids) != 0))
-    x <- y <- rep(NA_real_, pos[length(pos)])
-    x[pos] <- paths$x[rows]
-    y[pos] <- paths$y[rows]
-    list(x = x, y = y, alpha = paths$alpha[rows[1L]])
+# Group edges before expanding to vertices. Keep first-occurrence stroke
+# order and insert a single NA between paths in each stroke.
+path_batches <- function(overlay) {
+  paths <- overlay$paths
+  alpha <- overlay$alpha
+  samples <- overlay$samples
+  groups <- split(seq_along(alpha), match(alpha, unique(alpha)))
+  offsets <- c(seq_len(samples), NA_integer_)
+  lapply(unname(groups), function(edges) {
+    starts <- (edges - 1L) * samples
+    if (length(edges) == 1L) {
+      rows <- starts + seq_len(samples)
+    } else {
+      rows <- rep(starts, each = samples + 1L) + offsets
+      length(rows) <- length(rows) - 1L
+    }
+    list(x = paths$x[rows], y = paths$y[rows], alpha = alpha[edges[1L]])
   })
 }

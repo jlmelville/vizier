@@ -35,15 +35,14 @@ observations, and 2 columns.}
 \item{x}{Either a data frame or a column that can be used to derive a
 suitable vector of colors. Ignored if \code{colors} is provided.}
 
-\item{colors}{Vector containing colors for each coordinate.}
+\item{colors}{A single color or one color per observation.}
 
-\item{color_scheme}{A color scheme. See Details. Ignored if \code{colors}
-is specified.}
+\item{color_scheme}{A palette name, function, or color vector as described
+in \code{\link[=embed_plot]{embed_plot()}}. Ignored if \code{colors} is specified.}
 
-\item{num_colors}{Number of distinct colors to use in the palette, when
-\code{x} is a numeric vector, on the assumption that the palette is continuous
-(which it probably should be). Ignored if \code{x} is not a numeric vector. If
-set to \code{NULL}, it will be set to \code{length(x)}.}
+\item{num_colors}{Palette size for a numeric \code{x}. Use \code{NULL} for
+\code{length(x)}. Base graphics uses these colors directly. Continuous ggplot2
+scales and Plotly markers interpolate between them.}
 
 \item{alpha_scale}{Scale the opacity alpha of the colors, between 0 and 1.
 Useful for increasing the transparency of points, especially with large
@@ -58,12 +57,11 @@ if there is some external absolute scale that should be used. Ignored if
 then any value that lies outside the \code{limits} is clipped to the limiting
 values. If \code{tooltip = NULL} then the original values will be preserved in
 the tooltip. If \code{clip_limit_values = FALSE}, then values outside the
-\code{limits} will be shown in the "missing" color.}
+\code{limits} will be hidden.}
 
 \item{title}{Title for the plot.}
 
-\item{show_legend}{If \code{TRUE}, display a categorical legend or numeric
-colorbar when a suitable value is provided as \code{x} (or one can be found).}
+\item{show_legend}{Show a categorical legend or numeric marker colorbar.}
 
 \item{cex}{Size of the points. Ignored if \code{text} is provided.}
 
@@ -79,8 +77,8 @@ not used as hover labels.}
 \item{equal_axes}{If \code{TRUE}, use a common coordinate range and equal physical
 units on the X and Y axes.}
 
-\item{pc_axes}{If \code{TRUE}, the \code{coords} are replaced by the
-first two (unscaled) principal components, which should have the effect of
+\item{pc_axes}{If \code{TRUE}, the \code{coords} are replaced by the first
+two (unscaled) principal components, which should have the effect of
 rotating the data (with a potential reflection) so the main variance aligns
 along the X-axis. Should not have any other scaling effect.}
 
@@ -114,61 +112,24 @@ For a bundled overview, supply a Hammer specification or a prepared
 object from \code{\link[=prepare_overlay]{prepare_overlay()}}. Set its \code{alpha_bins} to bound the number
 of edge traces.}
 }
+\value{
+A Plotly widget.
+}
 \description{
 Plots the embedded coordinates, with each point colored by a specified
 color, using Plotly.
 }
 \details{
-This will open a web browser if you are using the R CLI. In RStudio, it
-will put the plot in RStudio's Plots tab.
+Printing the widget displays the plot in a web browser or the RStudio
+Viewer pane.
 
 More information on plotly is available at its website,
 \url{https://plotly.com/r/}.
 
-The \code{x} argument can be used to provide a suitable vector of colors
-from either a data frame or vector.
-
-If a data frame is provided, then a vector of colors will be looked for. If
-it's present, it will be used as the \code{colors} argument directly.
-Otherwise, a factor column will be looked for, and each level will be mapped
-to a different color. Otherwise, one color will be used for each point. If
-more than one column of a type is found in the data frame, the last one
-encountered is used.
-
-If a vector is provided, a similar procedure to the data frame is used when
-mapping from its content to a vector of colors. Additionally, a numeric vector
-can be provided, which will be linearly mapped to a color scheme.
-
-The \code{color_scheme} parameter can be one of:
-\itemize{
-\item A palette function that takes an integer \code{n} and returns a vector of colors,
-e.g. \code{\link[grDevices:rainbow]{grDevices::rainbow()}}. For some other applicable functions, see the
-\code{Palettes} help page in the \code{grDevices} package (e.g. by running the
-\code{?rainbow} command).
-\item A vector of colors making up a custom color scheme of your own devising,
-e.g. \code{c("red", "green", "blue")}. There must be at least two colors in the
-list.
-\item The name of a color scheme provided by the
-\href{https://cran.r-project.org/package=paletteer}{paletteer} package, in the
-form \code{"package::palette"}. Some examples include
-\code{"dutchmasters::milkmaid"}, \code{"cartography::green.pal"},
-\code{"viridis::inferno"} and \code{"RColorBrewer::Dark2"}. If more colors are
-required than supported by the color scheme, interpolation will be used to
-create the required number of colors.
-}
-
-Numeric vectors use a sequential HCL Viridis palette by default. Factor and
-directly supplied character vectors use the built-in \code{"Polychrome 36"}
-palette in stable order when available, and an HCL Dynamic palette otherwise.
-If \code{x} is omitted, the same categorical palette rule assigns one color per
-row. Data-frame character columns remain eligible only when they are
-conservatively factor-like, so identifier columns are not inferred as
-categories.
-
-A fully named \code{color_scheme} vector maps observed category values by name;
-extra entries are ignored and missing entries are an error. \code{rev = TRUE}
-reverses generated palettes or continuous scales before mapping them to rows,
-but does not reorder explicit per-observation colors.
+See \code{\link[=embed_plot]{embed_plot()}} for color selection and palette options. Numeric markers
+use an interpolated scale and an optional colorbar. Numeric text uses the
+palette colors directly without a colorbar. Missing colors hide points and
+labels while retaining the coordinate extent and graph edges.
 }
 \examples{
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}

@@ -51,9 +51,6 @@ embed_ggplot <- function(
   validate_logical_scalar(fixed_aspect, "'fixed_aspect'")
   validate_logical_scalar(pc_axes, "'pc_axes'")
   validate_logical_scalar(show_axes, "'show_axes'")
-  validate_logical_scalar(rev, "'rev'")
-  validate_logical_scalar(verbose, "'verbose'")
-  validate_alpha_scale(alpha_scale)
   validate_cex(cex)
   coord_res <- prepare_coords(
     coords,
@@ -127,6 +124,7 @@ embed_ggplot <- function(
   )
   overlay <- resolve_overlay(overlays, coords, color_res$keep, pc_axes)
   if (!is.null(overlay$paths)) {
+    overlay$paths$alpha <- rep(overlay$alpha, each = overlay$samples)
     p <- p +
       ggplot2::geom_path(
         data = overlay$paths,
