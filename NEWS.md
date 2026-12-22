@@ -1,48 +1,51 @@
 # vizier 0.8.0
 
-- **Breaking change for graph overlays.** Replace
-  `prepare_overlay(xy, list(edges = edges, route = "hammer"))` and inline
-  Hammer lists with `h <- prepare_overlay(xy, edges)` and `overlays = h`.
-  Use `restyle_overlay(h, alpha = "weight", alpha_bins = 4L)` to change
-  opacity without routing again. Print `h` to see its settings.
-  In Plotly, replace `overlays = list(edges = edges, mode = "incident")`
-  with `overlays = edges, overlay_mode = "incident"`.
-- Plotly preserves category colors when labels contain newlines. Set
-  `NA_color` to show missing values or `show_axes = FALSE` to hide the axes.
-- `cex` now scales text in ggplot2 and Plotly. The defaults are 3.87 mm
-  and 12 pixels respectively. ggplot2 hides missing points quietly and leaves
-  the legend title blank. Set one with `ggplot2::labs(colour = "Species")`.
-- Numeric scales now sample the full range of longer fixed palettes. For the
-  first colors of a discrete paletteer palette, append `::d` to its name.
-- The default categorical and row colors move pale grey to the end. Set
-  `color_scheme = "Polychrome 36"` to reproduce the previous order.
-- Logical vectors map to two categories. Unsupported vectors raise an error.
-  A data frame without a suitable color column warns before coloring by row.
+## Graph overlays
 
-- Numeric strings such as `"1"` and `"9"` are category labels. A named palette
-  on a direct factor or character vector also maps labels that are color names.
-  Data-frame inference skips empty factors and unique identifiers, and
-  `verbose = TRUE` reports the column choice. Empty labels count as missing.
-- Literal factor colors now keep their transparency and missing-color replacements.
-  Plotly respects R color names and embedded alpha, hides marks with missing colors
-  (including values outside unclipped limits), and draws edges under decimal-comma settings.
-- Palette functions must return the requested number of colors. Sparse graphs
-  must have finite off-diagonal weights.
-- Hammer keeps a single edge straight and coincident endpoints fixed. To reduce
-  detours on short edges, each sample can move at most a quarter of the endpoint
-  distance from its straight-line position. Prepare saved overlays again to get
-  the new paths. Drawing prepared overlays and selecting ranks use less memory.
-- Hammer edge bundling now runs in vizier, uses less memory and no longer requires
-  igraph or edgebundle. Building vizier from source requires a C++17 compiler.
-- To prepare graphs in parallel, add `n_threads = 4L` to `prepare_overlay()`.
-  On large graphs, workers pick up more paths as they finish. Thread counts
-  produce the same paths. On graphs with at least 20,000 edges, caching the
-  gradient coefficients can introduce rounding differences from earlier versions.
-- Hammer overlays now default to `quality = "auto"`. On graphs with at least 20,000 distinct edges,
-  paths can share the first eight rounds if each representative covers at least three edges on
-  average. Set `quality = "full"` to route each edge individually throughout.
-  Preparation now reuses each representative's bend and skips sorting edges already in sparse
-  matrix order.
+- **Breaking change.** Replace `prepare_overlay(xy, list(edges = edges, route = "hammer"))`
+  with `h <- prepare_overlay(xy, edges)`. Use `overlays = h` in place of an inline list.
+  In `embed_plotly()`, replace `overlays = list(edges = edges, mode = "incident")`
+  with `overlays = edges, overlay_mode = "incident"`.
+- Print `h` to see its settings. If `edges` has a `weight` column,
+  `restyle_overlay(h, alpha = "weight", alpha_bins = 4L)` returns a copy
+  with four opacity levels and the same paths.
+- Hammer bundling uses less memory and no longer needs igraph or edgebundle.
+  Building vizier from source requires a C++17 compiler.
+- `prepare_overlay()` can run in parallel (e.g. `n_threads = 4L`) without changing
+  the paths. With at least 20,000 distinct edges, the default `quality = "auto"`
+  can group edges. Use `quality = "full"` to route each edge individually.
+- Hammer limits detours on short edges and keeps a lone edge straight. Large graphs
+  may also show rounding differences. Run `prepare_overlay()` again to update saved paths.
+- Sparse graphs require finite off-diagonal weights.
+
+## Colors
+
+- Numeric scales now sample the full range of longer fixed palettes. Append `::d`
+  to a discrete paletteer name to take the first colors as before.
+- Pale grey now comes last in the default palette for categories and rows.
+  Use `color_scheme = "Polychrome 36"` for the original order.
+- Logical vectors and numeric strings like `"1"` are categorical. Empty labels count
+  as missing. To use color names as labels, supply the vector directly with a
+  named `color_scheme`.
+- Factors of literal colors now respect transparency and `NA_color`.
+- For data frames, vizier skips empty factors and unique character identifiers.
+  `verbose = TRUE` reports the chosen column. If none qualifies, vizier warns
+  and colors by row.
+- Unsupported `x` vectors and palette functions that return the wrong number
+  of colors now give an error.
+
+## Plotting
+
+- In `embed_plot()`, set `legend = "topright"` to label the category colors.
+  The legend is off by default.
+- `cex` now scales the default text size in ggplot2 (3.87 mm) and Plotly (12 pixels).
+- `embed_ggplot()` requires ggplot2 3.4.0 or later. The legend title is blank
+  by default. Missing colors no longer cause warnings.
+- `embed_plotly()` now accepts `show_axes = FALSE` to hide the axes and `NA_color`
+  to show points or labels with missing colors. Values outside `limits` stay hidden
+  when `clip_limit_values = FALSE`.
+- Plotly now handles R color names, transparency, newlines in category labels
+  and edge colors on systems that use a decimal comma.
 
 # vizier 0.7.0
 

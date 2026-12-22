@@ -121,6 +121,11 @@
 #'   original coordinate row order. Use integer-valued numeric codes or single
 #'   characters as in [graphics::points()]. `NA` and `""` omit points.
 #'   Defaults to `20`. Ignored if `text` is provided.
+#' @param legend Position of a categorical color legend, e.g. `"topright"`.
+#'   Use a full position name from [graphics::legend()]. The default (`NULL`)
+#'   leaves the legend off. Swatches show the observed categories in palette
+#'   order for both points and text. Missing labels, unused levels, numeric
+#'   scales, literal colors and colors assigned by row have no legend entries.
 #' @return Draws the plot and returns `NULL` invisibly.
 #' @export
 #' @examples
@@ -138,7 +143,7 @@
 #'
 #' # Pass in data frame and it will use the last (in this case, only) factor
 #' # column it finds
-#' embed_plot(pca_iris$x, iris)
+#' embed_plot(pca_iris$x, iris, legend = "topright")
 #'
 #' # Use the "Dark2" RColorBrewer scheme
 #' embed_plot(pca_iris$x, iris, color_scheme = "RColorBrewer::Dark2")
@@ -189,10 +194,14 @@ embed_plot <- function(
   verbose = FALSE,
   fixed_aspect = FALSE,
   pch = 20,
-  overlays = NULL
+  overlays = NULL,
+  legend = NULL
 ) {
   validate_logical_scalar(show_axes, "'show_axes'")
   validate_cex(cex)
+  if (!is.null(legend)) {
+    validate_legend_position(legend)
+  }
   coord_res <- prepare_coords(
     coords,
     pc_axes = pc_axes,
@@ -272,6 +281,17 @@ embed_plot <- function(
   if (!is.null(sub)) {
     graphics::mtext(sub)
   }
+  if (!is.null(legend) && color_res$kind == "discrete") {
+    categories <- names(color_res$palette)
+    graphics::legend(
+      x = legend,
+      legend = categories,
+      fill = colors[match(categories, color_res$labels)],
+      border = NA,
+      bty = "n"
+    )
+  }
+  invisible(NULL)
 }
 
 draw_base_overlay <- function(overlay, coords) {
@@ -290,6 +310,31 @@ draw_base_overlay <- function(overlay, coords) {
       segments$xend,
       segments$yend,
       col = "#40404040"
+    )
+  }
+}
+
+validate_legend_position <- function(legend) {
+  positions <- c(
+    "topleft",
+    "top",
+    "topright",
+    "left",
+    "center",
+    "right",
+    "bottomleft",
+    "bottom",
+    "bottomright"
+  )
+  if (
+    !is.character(legend) ||
+      length(legend) != 1L ||
+      !is.null(dim(legend)) ||
+      !legend %in% positions
+  ) {
+    stop(
+      "'legend' must be NULL or a position such as \"topright\".",
+      call. = FALSE
     )
   }
 }

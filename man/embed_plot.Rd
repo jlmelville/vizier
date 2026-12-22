@@ -27,7 +27,8 @@ embed_plot(
   verbose = FALSE,
   fixed_aspect = FALSE,
   pch = 20,
-  overlays = NULL
+  overlays = NULL,
+  legend = NULL
 )
 }
 \arguments{
@@ -116,6 +117,12 @@ rows. Draw one subdued straight segment per distinct pair behind the
 points or text. Self-loops are omitted. Where \code{top} is available, both
 endpoints must be selected. For bundled paths, supply the
 reusable result of \code{\link[=prepare_overlay]{prepare_overlay()}}.}
+
+\item{legend}{Position of a categorical color legend, e.g. \code{"topright"}.
+Use a full position name from \code{\link[graphics:legend]{graphics::legend()}}. The default (\code{NULL})
+leaves the legend off. Swatches show the observed categories in palette
+order for both points and text. Missing labels, unused levels, numeric
+scales, literal colors and colors assigned by row have no legend entries.}
 }
 \value{
 Draws the plot and returns \code{NULL} invisibly.
@@ -195,7 +202,7 @@ embed_plot(pca_iris$x, iris$Species, color_scheme = topo.colors)
 
 # Pass in data frame and it will use the last (in this case, only) factor
 # column it finds
-embed_plot(pca_iris$x, iris)
+embed_plot(pca_iris$x, iris, legend = "topright")
 
 # Use the "Dark2" RColorBrewer scheme
 embed_plot(pca_iris$x, iris, color_scheme = "RColorBrewer::Dark2")

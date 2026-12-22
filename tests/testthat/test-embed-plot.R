@@ -98,6 +98,71 @@ test_that("one-row numeric x remains a continuous color input", {
   expect_identical(resolved$kind, "continuous")
 })
 
+test_that("the base legend follows observed categories and plotted colors", {
+  xy <- cbind(1:4, 4:1)
+  group <- factor(c("A", "B", NA, "A"), levels = c("B", "unused", "A"))
+  key <- NULL
+  local_mocked_bindings(
+    legend = function(x, legend, fill, ...) {
+      key <<- list(position = x, labels = legend, colors = fill)
+    },
+    .package = "graphics"
+  )
+  args <- base_plot_args(
+    xy,
+    data.frame(group),
+    color_scheme = c(A = "#00800080", B = "orange"),
+    rev = TRUE,
+    NA_color = "grey",
+    alpha_scale = 0.5,
+    pch = c(16, 17, 16, 15),
+    legend = "topright"
+  )
+  expect_identical(key$position, "topright")
+  expect_identical(key$labels, c("B", "A"))
+  expect_identical(key$colors, args$col[c(2, 1)])
+
+  with_pdf_device({
+    embed_plot(xy, rep(TRUE, 4), text = letters[1:4], legend = "bottom")
+  })
+  expect_identical(key$labels, "TRUE")
+  expect_identical(key$position, "bottom")
+})
+
+test_that("a base legend needs a position and a categorical mapping", {
+  xy <- cbind(1:3, 3:1)
+  local_mocked_bindings(
+    legend = function(...) fail("unexpected legend"),
+    .package = "graphics"
+  )
+  base_plot_args(xy, letters[1:3])
+  base_plot_args(xy, 1:3, legend = "left")
+  base_plot_args(xy, legend = "right")
+  base_plot_args(xy, letters[1:3], colors = "red", legend = "top")
+  base_plot_args(xy, rep(NA_character_, 3), legend = "bottomleft")
+  for (bad in list(
+    TRUE,
+    "topr",
+    NA_character_,
+    matrix("top"),
+    c("left", "right")
+  )) {
+    expect_error(base_plot_args(xy, letters[1:3], legend = bad), "'legend'")
+  }
+})
+
+test_that("a base plot with a legend still returns NULL invisibly", {
+  with_pdf_device({
+    result <- withVisible(embed_plot(
+      cbind(1:3, 3:1),
+      letters[1:3],
+      legend = "bottomright"
+    ))
+    expect_false(result$visible)
+    expect_null(result$value)
+  })
+})
+
 test_that("embed_plot separates fixed aspect from coordinate limits", {
   coords <- cbind(c(0, 2, 4), c(10, 20, 30))
   regular <- base_plot_args(coords, colors = "red")
