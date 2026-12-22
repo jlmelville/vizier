@@ -23,7 +23,8 @@ test_that("public base rendering preserves categorical selection and ordering", 
     grDevices::adjustcolor(c("red", "blue", "red"))
   )
   meta <- data.frame(id = paste0("row", 1:3), value = c(3, 1, 2))
-  expect_identical(base_colors(coords, meta), base_colors(coords))
+  expect_warning(actual <- base_colors(coords, meta), "column directly")
+  expect_identical(actual, base_colors(coords))
 })
 
 test_that("custom palettes return the requested length", {
@@ -33,15 +34,23 @@ test_that("custom palettes return the requested length", {
   )
 })
 
-test_that("default categorical palette uses Polychrome 36 when possible", {
-  expect_identical(
-    vizier:::make_palette(10),
-    unname(grDevices::palette.colors(10, palette = "Polychrome 36"))
-  )
-  expect_identical(
-    vizier:::make_palette(36),
-    unname(grDevices::palette.colors(36, palette = "Polychrome 36"))
-  )
+test_that("only implicit categorical and row colors move pale grey last", {
+  original <- unname(grDevices::palette.colors(palette = "Polychrome 36"))
+  reordered <- original[c(1, 3:36, 2)]
+  for (n in c(2, 3, 36)) {
+    i <- seq_len(n)
+    xy <- cbind(i, i)
+    group <- factor(i)
+    expect_identical(
+      base_colors(xy, group),
+      grDevices::adjustcolor(reordered[i])
+    )
+    expect_identical(base_colors(xy), grDevices::adjustcolor(reordered[i]))
+    expect_identical(
+      base_colors(xy, group, color_scheme = "Polychrome 36"),
+      grDevices::adjustcolor(original[i])
+    )
+  }
 })
 
 test_that("default categorical palette falls back for more than 36 colors", {
@@ -137,7 +146,11 @@ test_that("row defaults are stable Polychrome prefixes then Dynamic HCL", {
 
   expect_identical(
     row36$colors,
-    unname(grDevices::palette.colors(36, palette = "Polychrome 36"))
+    unname(grDevices::palette.colors(36, palette = "Polychrome 36"))[c(
+      1,
+      3:36,
+      2
+    )]
   )
   expect_identical(
     row37$colors,
@@ -148,10 +161,13 @@ test_that("row defaults are stable Polychrome prefixes then Dynamic HCL", {
 test_that("direct character vectors are categorical while data-frame inference is conservative", {
   one_level <- vizier:::resolve_colors(rep("group", 2), NULL, n = 2)
   unique_values <- vizier:::resolve_colors(c("a", "b"), NULL, n = 2)
-  inferred <- vizier:::resolve_colors(
-    data.frame(id = c("a", "b")),
-    NULL,
-    n = 2
+  expect_warning(
+    inferred <- vizier:::resolve_colors(
+      data.frame(id = c("a", "b")),
+      NULL,
+      n = 2
+    ),
+    "column directly"
   )
 
   expect_identical(one_level$kind, "discrete")
@@ -302,7 +318,10 @@ test_that("metadata inference uses the last eligible column by position", {
     grDevices::adjustcolor(rep("blue", 4))
   )
   expect_message(
-    base_colors(xy, data.frame(id = letters[1:4]), verbose = TRUE),
+    expect_warning(
+      base_colors(xy, data.frame(id = letters[1:4]), verbose = TRUE),
+      "column directly"
+    ),
     "one color per row"
   )
   expect_message(base_colors(xy, meta, verbose = TRUE), "literal colors")
@@ -360,4 +379,84 @@ test_that("palette functions and integer controls report invalid sizes directly"
     "'num_colors'"
   ))
   expect_no_warning(expect_error(embed_plot(xy, 1:3, top = 2^31), "'top'"))
+})
+
+test_that("numeric scales span fixed palettes and respect explicit sampling", {
+  xy <- cbind(1:3, 4:6)
+  viridis <- grDevices::hcl.colors(256, "Viridis")
+  r <- grDevices::palette.colors(palette = "Okabe-Ito")
+  blues <- "RColorBrewer::Blues"
+  b <- as.character(paletteer::paletteer_d(blues))
+  mapped <- function(p, n = 4, rev = FALSE) {
+    base_colors(xy, 1:3, color_scheme = p, num_colors = n, rev = rev)
+  }
+  for (case in list(
+    list(viridis, viridis, 15),
+    list("Okabe-Ito", r, 4),
+    list(blues, b, 4)
+  )) {
+    ends <- grDevices::adjustcolor(unname(case[[2]][c(1, length(case[[2]]))]))
+    expect_identical(mapped(case[[1]], case[[3]])[c(1, 3)], ends)
+    expect_identical(mapped(case[[1]], case[[3]], TRUE)[c(1, 3)], rev(ends))
+    expect_identical(mapped(case[[1]], 1), rep(ends[1], 3))
+  }
+  a <- c("#00000000", "#00000040", "#00000080", "#000000C0", "#000000FF")
+  expect_identical(mapped(a, NULL), a[c(1, 3, 5)])
+  for (suffix in c("::d", "::discrete")) {
+    expect_identical(mapped(paste0(blues, suffix), 3), b[1:3])
+  }
+  for (suffix in c("::c", "::continuous")) {
+    expect_identical(
+      mapped(paste0(blues, suffix), 3),
+      as.character(paletteer::paletteer_d(blues, 3, type = "continuous"))
+    )
+  }
+  expect_identical(
+    mapped("cartography::blue.pal", 3),
+    as.character(paletteer::paletteer_dynamic("cartography::blue.pal", 3))
+  )
+  expect_identical(
+    mapped(
+      function(n) {
+        expect_equal(n, 3)
+        b[seq_len(n)]
+      },
+      3
+    ),
+    b[1:3]
+  )
+})
+
+test_that("logical categories retain their meaning and unsupported input fails", {
+  xy <- cbind(1:3, 4:6)
+  for (x in list(c(TRUE, FALSE, NA), rep(TRUE, 3), rep(NA, 3))) {
+    expect_identical(
+      base_colors(xy, x),
+      base_colors(xy, factor(x, levels = c(FALSE, TRUE)))
+    )
+  }
+  expect_identical(
+    base_colors(
+      xy,
+      c(TRUE, FALSE, TRUE),
+      color_scheme = c("TRUE" = "red", "FALSE" = "blue")
+    ),
+    grDevices::adjustcolor(c("red", "blue", "red"))
+  )
+  for (x in list(as.Date("2020-01-01") + 1:3, as.list(1:3))) {
+    expect_error(base_colors(xy, x), "'x'")
+    expect_no_warning(base_colors(xy, x, colors = "red"))
+  }
+  for (x in list(
+    data.frame(n = 1:3),
+    data.frame(flag = c(TRUE, FALSE, TRUE))
+  )) {
+    expect_warning(actual <- base_colors(xy, x), "column directly")
+    expect_identical(actual, base_colors(xy))
+  }
+  expect_error(base_colors(xy, 1:3, color_scheme = "red"), "colors =")
+  expect_error(
+    base_colors(xy, c(1, NA, 3), NA_color = c("red", "blue")),
+    "NA_color"
+  )
 })

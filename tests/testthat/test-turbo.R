@@ -48,3 +48,8 @@ test_that("turbo validates start and end", {
     "'start' and 'end' must be distinct finite values in \\[0, 1\\]"
   )
 })
+
+test_that("turbo validates reversal", {
+  expect_error(turbo(3, rev = NA), "'rev'")
+  expect_error(turbo(3, rev = 1), "'rev'")
+})

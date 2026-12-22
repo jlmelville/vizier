@@ -234,3 +234,24 @@ test_that("ggplot keeps literal factor colors through replacement and scaling", 
   p <- embed_ggplot(xy, factor(rep(NA, 4)), NA_color = "grey50")
   expect_equal(ggplot2::ggplot_build(p)$data[[1]]$colour, rep("grey50", 4))
 })
+
+test_that("long numeric palette endpoints reach both optional renderers", {
+  skip_if_not_installed("ggplot2")
+  skip_if_not_installed("plotly")
+  xy <- cbind(1:2, 2:1)
+  p <- grDevices::hcl.colors(256, "Viridis")
+  ends <- grDevices::col2rgb(p[c(1, 256)])
+  g <- ggplot2::ggplot_build(embed_ggplot(xy, 1:2, color_scheme = p))
+  expect_identical(grDevices::col2rgb(g$data[[1]]$colour), ends)
+  t <- embed_plotly(xy, 1:2, color_scheme = p, text = letters[1:2])
+  expect_identical(
+    grDevices::col2rgb(plotly::plotly_build(t)$x$data[[1]]$textfont$color),
+    ends
+  )
+  m <- plotly::plotly_build(embed_plotly(xy, 1:2, color_scheme = p))
+  scale <- m$x$data[[1]]$marker$colorscale
+  expect_identical(
+    grDevices::col2rgb(vapply(scale[c(1, 15)], `[[`, "", 2)),
+    ends
+  )
+})

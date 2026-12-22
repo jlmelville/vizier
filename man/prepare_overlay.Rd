@@ -7,8 +7,8 @@
 prepare_overlay(coords, overlay, pc_axes = FALSE)
 }
 \arguments{
-\item{coords}{Matrix of embedded coordinates, with as many rows as
-observations, and 2 columns.}
+\item{coords}{Numeric matrix or data frame with two columns and one row
+per observation, or a list containing it as \code{coords}.}
 
 \item{overlay}{A list with \code{edges} (an edge table as in \code{\link[=embed_edges]{embed_edges()}}) and
 \code{route = "hammer"}. Self-loops are omitted. Each undirected pair keeps

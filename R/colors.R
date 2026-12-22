@@ -16,12 +16,20 @@ resolve_colors <- function(
   map_colors = TRUE
 ) {
   validate_alpha_scale(alpha_scale)
+  if (
+    !is.null(NA_color) &&
+      (length(NA_color) != 1L ||
+        !is.atomic(NA_color) ||
+        !is.null(dim(NA_color)))
+  ) {
+    stop("'NA_color' must be a single color or NULL.", call. = FALSE)
+  }
   validate_logical_scalar(rev, "'rev'")
   validate_logical_scalar(clip_limit_values, "'clip_limit_values'")
   validate_logical_scalar(verbose, "'verbose'")
   if (
     !is.null(top) &&
-      (!is.null(colors) || methods::is(x, "data.frame") || !is.numeric(x))
+      (!is.null(colors) || is.data.frame(x) || !is.numeric(x))
   ) {
     stop("'top' is only supported for a numeric 'x' vector.", call. = FALSE)
   }
@@ -195,7 +203,7 @@ resolve_color_source <- function(x, n, color_scheme) {
   if (is.null(x)) {
     return(list(kind = "row"))
   }
-  if (methods::is(x, "data.frame")) {
+  if (is.data.frame(x)) {
     if (nrow(x) != n) {
       stop("'x' data frame must have one row per coordinate.", call. = FALSE)
     }
@@ -230,10 +238,18 @@ resolve_color_source <- function(x, n, color_scheme) {
     if (!is.null(group)) {
       return(list(kind = "discrete", values = x[[group]], column = group))
     }
+    warning(
+      "No suitable color column in 'x'. Coloring by row. ",
+      "Pass a column directly to color by its values.",
+      call. = FALSE
+    )
     return(list(kind = "row"))
   }
   if (length(x) != n) {
     stop("'x' must have one value per coordinate.", call. = FALSE)
+  }
+  if (is.logical(x) && is.null(dim(x))) {
+    return(list(kind = "discrete", values = factor(x, levels = c(FALSE, TRUE))))
   }
   if (is.numeric(x)) {
     return(list(kind = "continuous", values = x))
@@ -244,7 +260,10 @@ resolve_color_source <- function(x, n, color_scheme) {
     }
     return(list(kind = "discrete", values = x))
   }
-  list(kind = "row")
+  stop(
+    "'x' must be a numeric, logical, factor or character vector, or a data frame.",
+    call. = FALSE
+  )
 }
 
 observed_labels <- function(x) {
@@ -292,7 +311,7 @@ categorical_palette <- function(
 }
 
 is_named_palette <- function(color_scheme) {
-  if (is.null(color_scheme) || methods::is(color_scheme, "function")) {
+  if (is.null(color_scheme) || is.function(color_scheme)) {
     return(FALSE)
   }
   palette_names <- names(color_scheme)
@@ -397,18 +416,18 @@ numeric_to_colors <- function(x, palette, limits) {
   colors
 }
 
-validate_numeric_limits <- function(limits) {
+validate_numeric_limits <- function(limits, name = "limits") {
   if (
     !is.numeric(limits) ||
       length(limits) != 2 ||
       anyNA(limits) ||
       !all(is.finite(limits))
   ) {
-    stop("'limits' must contain two finite numeric values.", call. = FALSE)
+    stop("'", name, "' must contain two finite numeric values.", call. = FALSE)
   }
 
   if (limits[1] > limits[2]) {
-    stop("'limits' must be in increasing order.", call. = FALSE)
+    stop("'", name, "' must be in increasing order.", call. = FALSE)
   }
 
   limits

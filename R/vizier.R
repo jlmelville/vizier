@@ -9,12 +9,14 @@
 #' numeric labels such as `"1"` and `"9"`. If all observed values are R color
 #' names or hex codes, they supply literal colors instead. To treat color
 #' names as labels, pass the vector directly with a fully named `color_scheme`.
-#' Empty category labels are treated as missing.
+#' Empty category labels are treated as missing. Logical vectors use
+#' the categories `FALSE` and `TRUE`, in that order, even in a subset.
 #'
 #' For a data frame, Vizier looks first for a column of literal colors, then
 #' a factor with observed values, then a character column with at least two
 #' distinct observed values and at least one repeat. Within each type the
-#' last suitable column wins. If none qualifies, Vizier colors by row.
+#' last suitable column wins. If none qualifies, Vizier warns and colors by
+#' row. To color by a numeric column, supply it directly, e.g. `iris$Petal.Length`.
 #'
 #' The `color_scheme` parameter can be one of:
 #'
@@ -37,9 +39,16 @@
 #'   function is not available prior to R 4.0. For more details, see
 #'   <https://developer.r-project.org/Blog/public/2019/11/21/a-new-palette-for-r/index.html>.
 #'
-#' Numeric vectors default to HCL Viridis. Categories and row colors default
-#' to the first colors of `"Polychrome 36"` when available and sufficient,
-#' with HCL Dynamic as the fallback.
+#' Numeric vectors default to HCL Viridis. When a fixed palette has more
+#' colors than requested, numeric scales sample its full range. Categories
+#' and row colors take the first colors. A request for one color takes the
+#' first. For a discrete paletteer name, append `::d` to take the first
+#' colors or `::c` to sample the full range.
+#'
+#' Categories and row colors use Polychrome 36 with the pale grey moved
+#' to the end for visibility. Specify `color_scheme = "Polychrome 36"` for
+#' R's original order. HCL Dynamic is the fallback for more than 36 colors
+#' or when Polychrome 36 is unavailable.
 #'
 #' A fully named `color_scheme` vector maps observed categories by name.
 #' Extra entries are ignored and missing entries are an error. `rev = TRUE`
@@ -49,10 +58,10 @@
 #' If you just want one color for all points, then you can pass a single color
 #' to the `colors` argument, e.g. `colors = "blue"`.
 #'
-#' @param coords Matrix of embedded coordinates, with as many rows as
-#'  observations, and 2 columns.
-#' @param x Either a data frame or a column that can be used to derive a
-#'  suitable vector of colors. Ignored if `colors` is provided.
+#' @param coords Numeric matrix or data frame with two columns and one row
+#'   per observation, or a list containing it as `coords`.
+#' @param x A numeric, logical, factor or character vector, or a data frame.
+#'   Omit to color by row. Ignored if `colors` is provided.
 #' @param colors A single color or one color per observation.
 #' @param color_scheme A palette name, function, or color vector as described
 #'   in [embed_plot()]. Ignored if `colors` is specified.
@@ -89,7 +98,7 @@
 #'   Y-axis after any PCA rotation. Ignored if `equal_axes = TRUE`.
 #' @param show_axes If `TRUE`, the axes, axis labels (and frame) are
 #'   displayed.
-#' @param NA_color Color to use for `NA` values, which can arise if using
+#' @param NA_color Single color to use for `NA` values, which can arise if using
 #'   a factor column for `x` (or if any item in `colors` is `NA`). By default,
 #'   these points won't be displayed.
 #' @param rev Logical indicating whether generated palettes or continuous scales
@@ -112,6 +121,7 @@
 #'   original coordinate row order. Use integer-valued numeric codes or single
 #'   characters as in [graphics::points()]. `NA` and `""` omit points.
 #'   Defaults to `20`. Ignored if `text` is provided.
+#' @return Draws the plot and returns `NULL` invisibly.
 #' @export
 #' @examples
 #' # Embed with PCA

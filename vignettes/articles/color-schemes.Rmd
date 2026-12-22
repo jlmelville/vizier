@@ -24,6 +24,7 @@ Vizier derives the mapping behavior from the value supplied as `x`:
   Vizier uses those colors directly. A named `color_scheme` on a directly
   supplied vector makes even `"red"` and `"blue"` category labels. Empty
   labels count as missing.
+- A logical vector assigns the first color to `FALSE` and the second to `TRUE`.
 - A numeric vector is continuous. Values are mapped across a color ramp, so an
   ordered palette is usually the right choice. `num_colors` sets the palette
   size. Base graphics and Plotly text use the resulting swatches. ggplot2 and
@@ -31,8 +32,9 @@ Vizier derives the mapping behavior from the value supplied as `x`:
 - `colors` supplies literal per-observation colors and bypasses palette
   mapping.
 
-For categories, the default is R's stable `"Polychrome 36"` palette when it is
-available, with an HCL Dynamic fallback. Numeric values default to a sequential
+The default categorical palette moves the pale grey in Polychrome 36 to the
+end so the second group is easier to see. Specify `"Polychrome 36"` for the
+original order. HCL Dynamic is the fallback. Numeric values default to a sequential
 HCL Viridis palette.
 
 ## Specify a palette
@@ -164,11 +166,11 @@ It does not reorder literal per-row colors supplied through `colors`.
 
 ## Sample a discrete palette across its full extent
 
-By default, requesting three colors from a fixed-width discrete palette takes
+For categories, requesting three colors from a fixed-width discrete palette takes
 its first three colors. Appending `::c` or `::continuous` tells paletteer to
 treat that palette as continuous and sample across its full extent instead.
-The explicit `::d` and `::discrete` suffixes select the default discrete
-behavior.
+Numeric scales already sample the full range of a longer fixed palette.
+Use `::d` or `::discrete` to take just the first colors instead.
 
 This choice is useful only when the order and intermediate colors have a
 meaningful progression.

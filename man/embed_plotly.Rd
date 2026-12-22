@@ -29,11 +29,11 @@ embed_plotly(
 )
 }
 \arguments{
-\item{coords}{Matrix of embedded coordinates, with as many rows as
-observations, and 2 columns.}
+\item{coords}{Numeric matrix or data frame with two columns and one row
+per observation, or a list containing it as \code{coords}.}
 
-\item{x}{Either a data frame or a column that can be used to derive a
-suitable vector of colors. Ignored if \code{colors} is provided.}
+\item{x}{A numeric, logical, factor or character vector, or a data frame.
+Omit to color by row. Ignored if \code{colors} is provided.}
 
 \item{colors}{A single color or one color per observation.}
 

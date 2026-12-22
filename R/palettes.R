@@ -2,10 +2,15 @@
 #
 # Returns a palette with the specified size, based on an existing palette,
 # color scheme name or color ramp function.
-make_palette <- function(ncolors, color_scheme = NULL, verbose = FALSE) {
+make_palette <- function(
+  ncolors,
+  color_scheme = NULL,
+  verbose = FALSE,
+  continuous = FALSE
+) {
   if (is.null(color_scheme)) {
     palette <- make_polychrome_palette(ncolors)
-  } else if (methods::is(color_scheme, "function")) {
+  } else if (is.function(color_scheme)) {
     palette <- color_scheme(ncolors)
     if (length(palette) != ncolors) {
       stop(
@@ -18,7 +23,7 @@ make_palette <- function(ncolors, color_scheme = NULL, verbose = FALSE) {
       )
     }
   } else {
-    palette <- make_palette_function(color_scheme, verbose = verbose)(ncolors)
+    palette <- palette_from_scheme(color_scheme, ncolors, continuous, verbose)
   }
   as.character(palette)
 }
@@ -32,7 +37,7 @@ make_continuous_palette <- function(
   if (is.null(color_scheme)) {
     return(grDevices::hcl.colors(ncolors, palette = "Viridis"))
   }
-  make_palette(ncolors, color_scheme, verbose = verbose)
+  make_palette(ncolors, color_scheme, verbose = verbose, continuous = TRUE)
 }
 
 validate_num_colors <- function(num_colors) {
@@ -56,55 +61,55 @@ make_polychrome_palette <- function(ncolors) {
   if (is_r_palette("Polychrome 36")) {
     polychrome36 <- grDevices::palette.colors(palette = "Polychrome 36")
     if (ncolors <= length(polychrome36)) {
-      return(unname(polychrome36[seq_len(ncolors)]))
+      # The second swatch is nearly white on light backgrounds.
+      ordered <- c(polychrome36[-2], polychrome36[2])
+      return(unname(ordered[seq_len(ncolors)]))
     }
   }
 
   grDevices::hcl.colors(ncolors, palette = "Dynamic")
 }
 
-# Custom Palette Function
-#
-# This function returns a function that creates a palette of a specified size
-# based on either an existing palette or a named color scheme, interpolating
-# if necessary.
-make_palette_function <- function(name, verbose = FALSE) {
+# Only numeric scales sample a shorter ramp across both ends. Categories
+# and a single requested swatch keep the beginning of the palette.
+size_palette <- function(palette, n, continuous, verbose) {
+  if (
+    n == length(palette) || (n < length(palette) && (!continuous || n == 1))
+  ) {
+    return(palette[seq_len(n)])
+  }
+  if (verbose) {
+    message("Interpolating palette for ", n, " colors from ", length(palette))
+  }
+  grDevices::colorRampPalette(palette, alpha = TRUE)(n)
+}
+
+palette_from_scheme <- function(name, n, continuous, verbose) {
   if (length(name) > 1) {
-    # Actually this is already a palette
-    f <- function(n) {
-      if (n > length(name)) {
-        if (verbose) {
-          message("Interpolating palette for ", n, " colors")
-        }
-        palette <- grDevices::colorRampPalette(name, alpha = TRUE)(n)
-      } else {
-        palette <- name[seq_len(n)]
-      }
-      palette
-    }
-    return(f)
+    return(size_palette(name, n, continuous, verbose))
   }
 
   type <- NULL
-  pal <- NULL
+  if (is_r_palette(name)) {
+    palette <- grDevices::palette.colors(palette = name)
+    return(size_palette(palette, n, continuous, verbose))
+  }
   split_res <- unlist(strsplit(name, "::"))
   if (length(split_res) < 2 || length(split_res) > 3) {
-    # For >= R 4.0, can supply name of built-in palette, e.g. "Okabe-Ito"
-    if (length(split_res) == 1 && is_r_palette(split_res)) {
-      pal <- list(
-        palette = split_res,
-        length = length(grDevices::palette.colors(palette = split_res)),
-        type = "r"
-      )
-      split_res <- c("R", split_res[1])
-    } else {
+    if (is_color_column(name)) {
       stop(
-        "Bad palette name '",
-        name,
-        "'. ",
-        "Should be in format: <package>::<palette>[::<d|c>]"
+        "A custom palette needs at least two colors. For one color, use colors = ",
+        encodeString(name, quote = '"'),
+        ".",
+        call. = FALSE
       )
     }
+    stop(
+      "Bad palette name '",
+      name,
+      "'. Use <package>::<palette>[::<d|c>].",
+      call. = FALSE
+    )
   }
 
   package_name <- split_res[1]
@@ -123,71 +128,34 @@ make_palette_function <- function(name, verbose = FALSE) {
     )
   }
 
-  if (is.null(pal)) {
-    pal_df <- paletteer_everything()
-    pal <- pal_df[pal_df$package == package_name, ]
-    if (nrow(pal) == 0) {
-      stop("Unknown package '", package_name, "'")
-    }
-
-    pal <- pal[pal$palette == palette_name, ]
-    if (nrow(pal) == 0) {
-      stop(
-        "Unknown palette '",
-        palette_name,
-        "' for package '",
-        package_name,
-        "'"
-      )
-    }
+  palettes <- paletteer_everything()
+  available <- palettes[palettes$package == package_name, ]
+  if (!nrow(available)) {
+    stop("Unknown package '", package_name, "'")
   }
-
-  pal_fn <- switch(
-    as.character(pal$type),
-    "r" = function(package_name, palette_name, n) {
-      grDevices::palette.colors(n = n, palette = palette_name)
-    },
-    "c" = function(package_name, palette_name, n) {
-      pack_and_pal <- paste0(package_name, "::", palette_name)
-      paletteer::paletteer_c(pack_and_pal, n)
-    },
-    "d" = function(package_name, palette_name, n) {
-      pack_and_pal <- paste0(package_name, "::", palette_name)
-      if (is.null(type)) {
-        paletteer::paletteer_d(pack_and_pal, n)
-      } else {
-        paletteer::paletteer_d(
-          pack_and_pal,
-          n = n,
-          type = type
-        )
-      }
-    },
-    "dynamic" = function(package_name, palette_name, n) {
-      pack_and_pal <- paste0(package_name, "::", palette_name)
-      paletteer::paletteer_dynamic(pack_and_pal, n)
-    }
+  pal <- available[available$palette == palette_name, ]
+  if (!nrow(pal)) {
+    stop(
+      "Unknown palette '",
+      palette_name,
+      "' for package '",
+      package_name,
+      "'"
+    )
+  }
+  key <- paste0(package_name, "::", palette_name)
+  if (pal$type == "d" && is.null(type)) {
+    return(size_palette(paletteer::paletteer_d(key), n, continuous, verbose))
+  }
+  # Explicit overrides and dynamic palettes choose their own swatches.
+  count <- min(n, pal$length)
+  palette <- switch(
+    pal$type,
+    c = paletteer::paletteer_c(key, count),
+    d = paletteer::paletteer_d(key, count, type = type),
+    dynamic = paletteer::paletteer_dynamic(key, count)
   )
-  max_colors <- pal$length
-  function(n) {
-    ncols <- n
-    if (n > max_colors) {
-      if (verbose) {
-        message(
-          "Interpolating palette for ",
-          n,
-          " colors from ",
-          max_colors
-        )
-      }
-      ncols <- max_colors
-    }
-    palette <- pal_fn(package_name, palette_name, ncols)
-    if (n > max_colors) {
-      palette <- grDevices::colorRampPalette(palette, alpha = TRUE)(n)
-    }
-    palette
-  }
+  size_palette(palette, n, FALSE, verbose)
 }
 
 is_r_palette <- function(name) {

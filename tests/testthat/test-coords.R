@@ -59,3 +59,14 @@ test_that("prepare_coords rejects unsupported coordinates and limits", {
     "in increasing order"
   )
 })
+
+test_that("coordinate fields and limits identify the exact input", {
+  xy <- cbind(1:3, 4:6)
+  expect_error(embed_plot(list(coords_old = xy)), "coords")
+  expect_error(embed_plot(xy, xlim = 2:1), "xlim")
+  expect_error(embed_plot(xy, ylim = c(NA, 2)), "ylim")
+  expect_equal(
+    unname(base_plot_args(data.frame(coords = 1:3, y = 4:6))$coords),
+    xy
+  )
+})

@@ -31,11 +31,11 @@ embed_plot(
 )
 }
 \arguments{
-\item{coords}{Matrix of embedded coordinates, with as many rows as
-observations, and 2 columns.}
+\item{coords}{Numeric matrix or data frame with two columns and one row
+per observation, or a list containing it as \code{coords}.}
 
-\item{x}{Either a data frame or a column that can be used to derive a
-suitable vector of colors. Ignored if \code{colors} is provided.}
+\item{x}{A numeric, logical, factor or character vector, or a data frame.
+Omit to color by row. Ignored if \code{colors} is provided.}
 
 \item{colors}{A single color or one color per observation.}
 
@@ -88,7 +88,7 @@ Y-axis after any PCA rotation. Ignored if \code{equal_axes = TRUE}.}
 \item{show_axes}{If \code{TRUE}, the axes, axis labels (and frame) are
 displayed.}
 
-\item{NA_color}{Color to use for \code{NA} values, which can arise if using
+\item{NA_color}{Single color to use for \code{NA} values, which can arise if using
 a factor column for \code{x} (or if any item in \code{colors} is \code{NA}). By default,
 these points won't be displayed.}
 
@@ -117,6 +117,9 @@ points or text. Self-loops are omitted. Where \code{top} is available, both
 endpoints must be selected. For bundled paths, supply a Hammer
 specification or the reusable result of \code{\link[=prepare_overlay]{prepare_overlay()}}.}
 }
+\value{
+Draws the plot and returns \code{NULL} invisibly.
+}
 \description{
 Plots the embedded coordinates, with each point colored by a specified
 color.
@@ -127,12 +130,14 @@ continuous scale. Factor and character vectors supply categories, including
 numeric labels such as \code{"1"} and \code{"9"}. If all observed values are R color
 names or hex codes, they supply literal colors instead. To treat color
 names as labels, pass the vector directly with a fully named \code{color_scheme}.
-Empty category labels are treated as missing.
+Empty category labels are treated as missing. Logical vectors use
+the categories \code{FALSE} and \code{TRUE}, in that order, even in a subset.
 
 For a data frame, Vizier looks first for a column of literal colors, then
 a factor with observed values, then a character column with at least two
 distinct observed values and at least one repeat. Within each type the
-last suitable column wins. If none qualifies, Vizier colors by row.
+last suitable column wins. If none qualifies, Vizier warns and colors by
+row. To color by a numeric column, supply it directly, e.g. \code{iris$Petal.Length}.
 
 The \code{color_scheme} parameter can be one of:
 \itemize{
@@ -156,9 +161,16 @@ function is not available prior to R 4.0. For more details, see
 \url{https://developer.r-project.org/Blog/public/2019/11/21/a-new-palette-for-r/index.html}.
 }
 
-Numeric vectors default to HCL Viridis. Categories and row colors default
-to the first colors of \code{"Polychrome 36"} when available and sufficient,
-with HCL Dynamic as the fallback.
+Numeric vectors default to HCL Viridis. When a fixed palette has more
+colors than requested, numeric scales sample its full range. Categories
+and row colors take the first colors. A request for one color takes the
+first. For a discrete paletteer name, append \verb{::d} to take the first
+colors or \verb{::c} to sample the full range.
+
+Categories and row colors use Polychrome 36 with the pale grey moved
+to the end for visibility. Specify \code{color_scheme = "Polychrome 36"} for
+R's original order. HCL Dynamic is the fallback for more than 36 colors
+or when Polychrome 36 is unavailable.
 
 A fully named \code{color_scheme} vector maps observed categories by name.
 Extra entries are ignored and missing entries are an error. \code{rev = TRUE}

@@ -1,5 +1,12 @@
 # vizier 0.8.0
 
+- Numeric scales now sample the full range of longer fixed palettes. For the
+  first colors of a discrete paletteer palette, append `::d` to its name.
+- The default categorical and row colors move pale grey to the end. Set
+  `color_scheme = "Polychrome 36"` to reproduce the previous order.
+- Logical vectors map to two categories. Unsupported vectors raise an error.
+  A data frame without a suitable color column warns before coloring by row.
+
 - Numeric strings such as `"1"` and `"9"` are category labels. A named palette
   on a direct factor or character vector also maps labels that are color names.
   Data-frame inference skips empty factors and unique identifiers, and

@@ -31,6 +31,7 @@
 #' pie(rep(1, 12), col = turbo(12), main = "turbo")
 #' @export
 turbo <- function(n, start = 0, end = 1, rev = FALSE) {
+  validate_logical_scalar(rev, "'rev'")
   n <- validate_turbo_n(n)
   validate_turbo_bounds(start, end)
 

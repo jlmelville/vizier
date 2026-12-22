@@ -30,11 +30,11 @@ embed_ggplot(
 )
 }
 \arguments{
-\item{coords}{Matrix of embedded coordinates, with as many rows as
-observations, and 2 columns.}
+\item{coords}{Numeric matrix or data frame with two columns and one row
+per observation, or a list containing it as \code{coords}.}
 
-\item{x}{Either a data frame or a column that can be used to derive a
-suitable vector of colors. Ignored if \code{colors} is provided.}
+\item{x}{A numeric, logical, factor or character vector, or a data frame.
+Omit to color by row. Ignored if \code{colors} is provided.}
 
 \item{colors}{A single color or one color per observation.}
 
@@ -87,7 +87,7 @@ Y-axis after any PCA rotation. Ignored if \code{equal_axes = TRUE}.}
 \item{show_axes}{If \code{TRUE}, the axes, axis labels (and frame) are
 displayed.}
 
-\item{NA_color}{Color to use for \code{NA} values, which can arise if using
+\item{NA_color}{Single color to use for \code{NA} values, which can arise if using
 a factor column for \code{x} (or if any item in \code{colors} is \code{NA}). By default,
 these points won't be displayed.}
 

@@ -15,10 +15,10 @@ prepare_coords <- function(
   equal_axes = FALSE,
   fixed_aspect = FALSE
 ) {
-  if (methods::is(coords, "list") && !is.null(coords$coords)) {
-    coords <- coords$coords
+  if (is.list(coords) && !is.data.frame(coords)) {
+    coords <- coords[["coords"]]
   }
-  if (methods::is(coords, "data.frame")) {
+  if (is.data.frame(coords)) {
     coords <- as.matrix(coords)
   }
   if (!is.matrix(coords) || !is.numeric(coords)) {
@@ -37,10 +37,10 @@ prepare_coords <- function(
     stop("'pc_axes' requires at least two coordinate rows.", call. = FALSE)
   }
   if (!is.null(xlim)) {
-    xlim <- validate_numeric_limits(xlim)
+    xlim <- validate_numeric_limits(xlim, "xlim")
   }
   if (!is.null(ylim)) {
-    ylim <- validate_numeric_limits(ylim)
+    ylim <- validate_numeric_limits(ylim, "ylim")
   }
 
   if (pc_axes) {
