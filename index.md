@@ -12,15 +12,13 @@ more informative if the points are colored, using something like:
 This package is to make doing that a bit easier, using the
 [`graphics::plot`](https://rdrr.io/r/graphics/plot.default.html)
 function, a returned [ggplot2](https://ggplot2.tidyverse.org/) object,
-or the [plotly](https://plotly.com/r/) JavaScript library. When you pass
-a data frame, Vizier prefers a column of literal colors, then a factor
-with observed values, then a character column with at least two distinct
-labels and a repeat. The last suitable column of the preferred type
-wins. Use `verbose = TRUE` to see which column was selected.
+or the [plotly](https://plotly.com/r/) JavaScript library. If you don’t
+specify a specific column to color by, it will attempt to find a
+suitable factor or color column automatically, using the last suitable
+column found, so you can add a custom column to a dataframe if needed
+and have it picked out automatically.
 
 ## Installing
-
-Building from source requires a C++17 compiler.
 
 ``` r
 
@@ -58,8 +56,8 @@ pca_iris <- stats::prcomp(iris[, -5], retx = TRUE, rank. = 2)
 ```
 
 Simplest use of `embed_plot`: pass in data frame and it will use the
-last (in this case, only) factor column it finds. The default palette
-puts the pale grey from `Polychrome 36` last.
+last (in this case, only) factor column it finds and the stable built-in
+`Polychrome 36` categorical palette.
 
 ``` r
 
@@ -70,30 +68,6 @@ embed_plot(pca_iris$x, iris)
 result](reference/figures/embed_ex.png "embed_plot(pca_iris$x, iris)")
 
 Default embed plot result
-
-To add a legend, install `ggplot2` with `install.packages("ggplot2")`.
-You can give the legend a title with `labs()` just as you would in any
-ggplot.
-
-``` r
-
-embed_ggplot(pca_iris$x, iris, cex = 2) + ggplot2::labs(color = "Species")
-```
-
-![Iris PCA with a species legend. The two groups on the right
-overlap.](reference/figures/embed_ggplot.png)
-
-Iris PCA with a species legend. The two groups on the right overlap.
-
-Numeric cluster labels such as `factor(c(1, 9, 1, 9))` are categories. A
-vector of R color names supplies literal colors unless you pass it
-directly with a named `color_scheme`. Use `colors` to specify colors
-explicitly.
-
-To draw a graph, pass the result of
-[`embed_edges()`](https://jlmelville.github.io/vizier/reference/embed_edges.html)
-to `overlays`. For a bundled overview you can reuse across plots, see
-[`prepare_overlay()`](https://jlmelville.github.io/vizier/reference/prepare_overlay.html).
 
 For more examples, see the [Getting
 started](https://jlmelville.github.io/vizier/articles/getting-started.html)

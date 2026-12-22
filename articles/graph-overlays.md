@@ -175,8 +175,7 @@ above.
 embed_plotly(
   xy,
   retained,
-  overlays = edges,
-  overlay_mode = "incident",
+  overlays = list(edges = edges, mode = "incident"),
   limits = c(0, 1),
   color_scheme = "grDevices::Viridis",
   fixed_aspect = TRUE,
@@ -189,8 +188,8 @@ embed_plotly(
 ```
 
 The mean fraction retained here is 0.71. If you’re only interested in
-connections between species, change `overlays = edges` to
-`overlays = between`. Clicking a flower with no cross-species edges then
+connections between species, change `edges = edges` to
+`edges = between`. Clicking a flower with no cross-species edges then
 clears the lines.
 
 ### Bundling the fitted graph
@@ -200,21 +199,18 @@ flowers. In the right panel below we’ll bundle the edges and give the
 stronger ones more ink. Membership weight maps linearly to opacity, from
 0.01 at weight 0 to 0.25 at weight 1.
 [`prepare_overlay()`](https://jlmelville.github.io/vizier/reference/prepare_overlay.md)
-computes the Hammer paths once. For a larger graph, add `n_threads = 4L`
-to
-[`prepare_overlay()`](https://jlmelville.github.io/vizier/reference/prepare_overlay.md)
-to use up to four threads during preparation.
-
-Use the bundles to see where many connections run together. A curve can
-bend toward nearby edges even when they belong to a different group of
-flowers. Vizier limits each sample’s displacement from its straight path
-to a quarter of the distance between endpoints. To check which flowers
-are neighbors, use the straight lines or click a flower in the incident
-view above.
+uses igraph and edgebundle to compute the Hammer paths once.
 
 ``` r
 
-hammer <- prepare_overlay(xy, edges, alpha = "weight")
+weighted_hammer <- list(
+  edges = edges,
+  route = "hammer",
+  alpha = "weight",
+  alpha_limits = c(0, 1),
+  alpha_range = c(0.01, 0.25)
+)
+hammer <- prepare_overlay(xy, weighted_hammer)
 ```
 
 ``` r
@@ -284,7 +280,8 @@ still hover over a flower to read its score.
 
 ``` r
 
-hammer_plotly <- restyle_overlay(hammer, alpha_bins = 4L)
+hammer_plotly <- hammer
+hammer_plotly$alpha_bins <- 4L
 embed_plotly(
   xy,
   retained,
@@ -299,14 +296,3 @@ embed_plotly(
   )
 )
 ```
-
-The iris graph is small enough that Hammer routes each edge
-individually. On a larger graph, `quality = "auto"` can save time by
-sharing the first eight rounds. Once there are at least 20,000 distinct
-edges, Hammer bins the endpoints into 256 cells per axis. If at least
-three edges on average join the same pair of cells, one path represents
-each group. Each edge still gets its own endpoints and four rounds of
-refinement. For a closer look at the route of a particular edge, set
-`quality = "full"` in
-[`prepare_overlay()`](https://jlmelville.github.io/vizier/reference/prepare_overlay.md)
-to give every edge all twelve rounds.

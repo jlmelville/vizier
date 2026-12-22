@@ -37,7 +37,7 @@ passing `cv` to
 
 ## References
 
-Mikhailov, A. (2019). Google AI Blog: Turbo, An Improved Rainbow
+Mikhailkov, A. (2019). Google AI Blog: Turbo, An Improved Rainbow
 Colormap for Visualization.
 <https://ai.googleblog.com/2019/08/turbo-improved-rainbow-colormap-for.html>.
 Accessed August 26, 2020.

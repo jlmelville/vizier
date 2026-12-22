@@ -11,7 +11,7 @@ ggplot layers."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">vizier</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.8.0</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,7 +40,7 @@ ggplot layers."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Embedding Plot Using ggplot2</h1>
-      <small class="dont-index">Source: <a href="https://github.com/jlmelville/vizier/blob/master/R/ggplot.R" class="external-link"><code>R/ggplot.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/jlmelville/vizier/blob/v0.7.0/R/ggplot.R" class="external-link"><code>R/ggplot.R</code></a></small>
       <div class="d-none name"><code>embed_ggplot.Rd</code></div>
     </div>
 
@@ -83,13 +83,13 @@ ggplot layers.</p>
 
 
 <dl><dt id="arg-coords">coords<a class="anchor" aria-label="anchor" href="#arg-coords"></a></dt>
-<dd><p>Numeric matrix or data frame with two columns and one row
-per observation, or a list containing it as <code>coords</code>.</p></dd>
+<dd><p>Matrix of embedded coordinates, with as many rows as
+observations, and 2 columns.</p></dd>
 
 
 <dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>A numeric, logical, factor or character vector, or a data frame.
-Omit to color by row. Ignored if <code>colors</code> is provided.</p></dd>
+<dd><p>Either a data frame or a column that can be used to derive a
+suitable vector of colors. Ignored if <code>colors</code> is provided.</p></dd>
 
 
 <dt id="arg-colors">colors<a class="anchor" aria-label="anchor" href="#arg-colors"></a></dt>
@@ -97,14 +97,15 @@ Omit to color by row. Ignored if <code>colors</code> is provided.</p></dd>
 
 
 <dt id="arg-color-scheme">color_scheme<a class="anchor" aria-label="anchor" href="#arg-color-scheme"></a></dt>
-<dd><p>A palette name, function, or color vector as described
-in <code><a href="embed_plot.html">embed_plot()</a></code>. Ignored if <code>colors</code> is specified.</p></dd>
+<dd><p>A color scheme. See Details. Ignored if <code>colors</code>
+is specified.</p></dd>
 
 
 <dt id="arg-num-colors">num_colors<a class="anchor" aria-label="anchor" href="#arg-num-colors"></a></dt>
-<dd><p>Palette size for a numeric <code>x</code>. Use <code>NULL</code> for
-<code>length(x)</code>. Base graphics uses these colors directly. Continuous ggplot2
-scales and Plotly markers interpolate between them.</p></dd>
+<dd><p>Number of distinct colors to use in the palette, when
+<code>x</code> is a numeric vector, on the assumption that the palette is continuous
+(which it probably should be). Ignored if <code>x</code> is not a numeric vector. If
+set to <code>NULL</code>, it will be set to <code>length(x)</code>.</p></dd>
 
 
 <dt id="arg-alpha-scale">alpha_scale<a class="anchor" aria-label="anchor" href="#arg-alpha-scale"></a></dt>
@@ -123,13 +124,11 @@ if there is some external absolute scale that should be used. Ignored if
 <dt id="arg-top">top<a class="anchor" aria-label="anchor" href="#arg-top"></a></dt>
 <dd><p>If not <code>NULL</code>, only this many finite values from a directly
 supplied numeric <code>x</code> are displayed. Values are selected in decreasing order
-with existing row order breaking ties. Base graphics frames all rows,
-while ggplot2 frames the selected rows. Set <code>xlim</code> and <code>ylim</code> for a
-common view.</p></dd>
+with existing row order breaking ties.</p></dd>
 
 
 <dt id="arg-cex">cex<a class="anchor" aria-label="anchor" href="#arg-cex"></a></dt>
-<dd><p>Point size, or a multiplier of the default 3.87 mm text size.</p></dd>
+<dd><p>Size passed to the ggplot2 point or text layer.</p></dd>
 
 
 <dt id="arg-title">title<a class="anchor" aria-label="anchor" href="#arg-title"></a></dt>
@@ -174,7 +173,7 @@ displayed.</p></dd>
 
 
 <dt id="arg-na-color">NA_color<a class="anchor" aria-label="anchor" href="#arg-na-color"></a></dt>
-<dd><p>Single color to use for <code>NA</code> values, which can arise if using
+<dd><p>Color to use for <code>NA</code> values, which can arise if using
 a factor column for <code>x</code> (or if any item in <code>colors</code> is <code>NA</code>). By default,
 these points won't be displayed.</p></dd>
 
@@ -203,8 +202,8 @@ visible ranges.</p></dd>
 Integer-valued <code>from</code> and <code>to</code> columns index the original coordinate
 rows. Draw one subdued straight segment per distinct pair behind the
 points or text. Self-loops are omitted. Where <code>top</code> is available, both
-endpoints must be selected. For bundled paths, supply the
-reusable result of <code><a href="prepare_overlay.html">prepare_overlay()</a></code>.</p></dd>
+endpoints must be selected. For bundled paths, supply a Hammer
+specification or the reusable result of <code><a href="prepare_overlay.html">prepare_overlay()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
