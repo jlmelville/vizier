@@ -38,12 +38,18 @@ test_that("incident mode indexes both ends and preserves original row IDs", {
   skip_if_not_installed("plotly")
   xy <- cbind(1:6, c(0, 3, 1, 4, 2, 5))
   pairs <- data.frame(from = c(1, 2, 4, 5, 3), to = c(2, 1, 2, 2, 4))
-  spec <- list(edges = pairs, mode = "incident")
   group <- factor(c("b", "a", "b", "a", "b", "c"))
   rotated <- vizier:::pc_rotate(xy)
 
   for (label in list(NULL, letters[1:6])) {
-    p <- embed_plotly(xy, group, overlays = spec, text = label, pc_axes = TRUE)
+    p <- embed_plotly(
+      xy,
+      group,
+      overlays = pairs,
+      overlay_mode = "incident",
+      text = label,
+      pc_axes = TRUE
+    )
     traces <- plotly::plotly_build(p)$x$data
     expect_length(traces, 4L)
     expect_length(traces[[1]]$x, 0L)
@@ -82,15 +88,29 @@ test_that("incident mode validates its table and handles an empty graph", {
   skip_if_not_installed("plotly")
   xy <- cbind(1:3, 3:1)
   e <- data.frame(from = integer(), to = integer())
-  spec <- list(edges = e, mode = "incident")
-  p <- embed_plotly(xy, colors = "red", overlays = spec)
+  p <- embed_plotly(xy, colors = "red", overlays = e, overlay_mode = "incident")
   expect_length(plotly::plotly_build(p)$x$data, 1L)
   expect_error(
-    embed_plotly(xy, overlays = list(edges = e, mode = "bad")),
-    "mode"
+    embed_plotly(xy, overlays = list(edges = e, mode = "incident")),
+    "overlay_mode"
   )
-  spec$edges <- data.frame(from = 1L, to = 4L)
-  expect_error(embed_plotly(xy, overlays = spec), "row IDs")
+  for (mode in list("i", c("all", "incident"), matrix("all"), NULL)) {
+    expect_error(
+      embed_plotly(xy, overlays = e, overlay_mode = mode),
+      "overlay_mode"
+    )
+  }
+  expect_error(embed_plotly(xy, overlay_mode = "incident"), "edge table")
+  h <- prepare_overlay(xy, e)
+  expect_error(
+    embed_plotly(xy, overlays = h, overlay_mode = "incident"),
+    "edge table"
+  )
+  bad <- data.frame(from = 1L, to = 4L)
+  expect_error(
+    embed_plotly(xy, overlays = bad, overlay_mode = "incident"),
+    "row IDs"
+  )
 })
 
 test_that("embed_plotly accepts paletteer color vectors", {
@@ -422,7 +442,7 @@ test_that("Plotly splits numeric labels with alpha, missing rows and click IDs i
   xy <- cbind(1:4, 4:1)
   groups <- factor(c("1", "9", NA, "1"), levels = c("9", "1"))
   colors <- c("1" = "#FF000040", "9" = "#00FF00C0")
-  incident <- list(edges = data.frame(from = 2L, to = 3L), mode = "incident")
+  incident <- data.frame(from = 2L, to = 3L)
   for (labels in list(NULL, letters[1:4])) {
     p <- embed_plotly(
       xy,
@@ -430,7 +450,8 @@ test_that("Plotly splits numeric labels with alpha, missing rows and click IDs i
       color_scheme = colors,
       alpha_scale = 0.5,
       text = labels,
-      overlays = incident
+      overlays = incident,
+      overlay_mode = "incident"
     )
     traces <- plotly::plotly_build(p)$x$data
     expect_equal(vapply(traces[2:3], `[[`, "", "name"), c("9", "1"))
@@ -489,24 +510,20 @@ test_that("Plotly strokes use CSS decimal points independently of OutDec", {
   skip_if_not_installed("plotly")
   xy <- cbind(1:4, c(2, 3, 1, 4))
   edges <- data.frame(from = 1:3, to = 2:4, weight = c(0, .5, 1))
-  stroke <- function(spec) {
-    traces <- plotly::plotly_build(embed_plotly(xy, overlays = spec))$x$data
+  stroke <- function(overlay, mode = "all") {
+    p <- embed_plotly(xy, overlays = overlay, overlay_mode = mode)
+    traces <- plotly::plotly_build(p)$x$data
     vapply(traces[-length(traces)], function(t) t$line$color, "")
   }
   old <- options(OutDec = ",")
   on.exit(options(old))
   expect_equal(stroke(edges), "rgba(64,64,64,0.25)")
   expect_equal(
-    stroke(list(edges = edges, mode = "incident")),
+    stroke(edges, "incident"),
     "rgba(64,64,64,0.7)"
   )
   expect_equal(
-    stroke(list(
-      edges = edges,
-      route = "hammer",
-      alpha = "weight",
-      alpha_bins = 3
-    )),
+    stroke(prepare_overlay(xy, edges, alpha = "weight", alpha_bins = 3)),
     paste0("rgba(64,64,64,", c("0.01", "0.13", "0.25"), ")")
   )
   expect_identical(getOption("OutDec"), ",")
@@ -527,7 +544,8 @@ test_that("displayed Plotly names never determine group colors", {
         f,
         text = label,
         color_scheme = colors,
-        overlays = list(edges = data.frame(from = 1, to = 2), mode = "incident")
+        overlays = data.frame(from = 1, to = 2),
+        overlay_mode = "incident"
       )
       for (trace in p$x$data[2:3]) {
         rows <- as.integer(trace$customdata)
@@ -560,7 +578,8 @@ test_that("missing Plotly colors can be shown without changing the scale or grap
         NA_color = "green",
         limits = c(1, 3),
         clip_limit_values = FALSE,
-        overlays = list(edges = edges, mode = "incident")
+        overlays = edges,
+        overlay_mode = "incident"
       )
       expect_false(p$x$layout$xaxis$visible)
       expect_false(p$x$layout$yaxis$visible)

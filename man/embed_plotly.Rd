@@ -27,7 +27,8 @@ embed_plotly(
   fixed_aspect = FALSE,
   overlays = NULL,
   show_axes = TRUE,
-  NA_color = NULL
+  NA_color = NULL,
+  overlay_mode = "all"
 )
 }
 \arguments{
@@ -105,14 +106,8 @@ visible ranges.}
 
 \item{overlays}{Optional edge table from \code{\link[=embed_edges]{embed_edges()}} or a data frame
 with original row IDs in \code{from} and \code{to}. A table draws all its pairs.
-Supply \code{list(edges = table, mode = "incident")} to start with points
-only. Click a point or text label to show its incoming and outgoing
-edges. Each click replaces the previous neighborhood. Clicking an
-isolated point clears the lines. Reciprocal pairs draw once. The
-standalone widget carries the adjacency index and endpoint coordinates.
-For a bundled overview, supply a Hammer specification or a prepared
-object from \code{\link[=prepare_overlay]{prepare_overlay()}}. Set its \code{alpha_bins} to bound the number
-of edge traces.}
+For a bundled overview, use \code{\link[=prepare_overlay]{prepare_overlay()}}. Set \code{alpha_bins} with
+\code{\link[=restyle_overlay]{restyle_overlay()}} to bound the number of edge traces.}
 
 \item{show_axes}{If \code{TRUE}, the axes, axis labels (and frame) are
 displayed.}
@@ -120,6 +115,13 @@ displayed.}
 \item{NA_color}{Single color to use for \code{NA} values, which can arise if using
 a factor column for \code{x} (or if any item in \code{colors} is \code{NA}). By default,
 these points won't be displayed.}
+
+\item{overlay_mode}{Use \code{"all"} to draw the graph or \code{"incident"} with a
+straight edge table to start with points only. Click a point or text
+label to show its incoming and outgoing edges. Each click replaces the
+previous neighborhood. Clicking an isolated point clears the lines.
+Reciprocal pairs draw once. The standalone widget carries the adjacency
+index and endpoint coordinates.}
 }
 \value{
 A Plotly widget.

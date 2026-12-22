@@ -32,14 +32,14 @@
 #'   is unlikely to be very legible, but is occasionally useful.
 #' @param overlays Optional edge table from [embed_edges()] or a data frame
 #'   with original row IDs in `from` and `to`. A table draws all its pairs.
-#'   Supply `list(edges = table, mode = "incident")` to start with points
-#'   only. Click a point or text label to show its incoming and outgoing
-#'   edges. Each click replaces the previous neighborhood. Clicking an
-#'   isolated point clears the lines. Reciprocal pairs draw once. The
-#'   standalone widget carries the adjacency index and endpoint coordinates.
-#'   For a bundled overview, supply a Hammer specification or a prepared
-#'   object from [prepare_overlay()]. Set its `alpha_bins` to bound the number
-#'   of edge traces.
+#'   For a bundled overview, use [prepare_overlay()]. Set `alpha_bins` with
+#'   [restyle_overlay()] to bound the number of edge traces.
+#' @param overlay_mode Use `"all"` to draw the graph or `"incident"` with a
+#'   straight edge table to start with points only. Click a point or text
+#'   label to show its incoming and outgoing edges. Each click replaces the
+#'   previous neighborhood. Clicking an isolated point clears the lines.
+#'   Reciprocal pairs draw once. The standalone widget carries the adjacency
+#'   index and endpoint coordinates.
 #' @param tooltip Vector of tooltip text, to be displayed when a point is
 #'   hovered over. Without it, hover text uses `text`, then resolved labels, and
 #'   always retains the original row-number prefix. Explicit colors alone are
@@ -113,7 +113,8 @@ embed_plotly <- function(
   fixed_aspect = FALSE,
   overlays = NULL,
   show_axes = TRUE,
-  NA_color = NULL
+  NA_color = NULL,
+  overlay_mode = "all"
 ) {
   if (!requireNamespace("plotly", quietly = TRUE)) {
     stop(
@@ -159,21 +160,12 @@ embed_plotly <- function(
     map_colors = !is.null(text)
   )
 
-  incident <- is.list(overlays) &&
-    !is.data.frame(overlays) &&
-    "mode" %in% names(overlays)
-  if (incident) {
-    if (
-      !identical(sort(names(overlays)), c("edges", "mode")) ||
-        !identical(overlays$mode, "incident") ||
-        !is.data.frame(overlays$edges)
-    ) {
-      stop(
-        "Supply an edge table or list(edges = table, mode = \"incident\").",
-        call. = FALSE
-      )
-    }
-    overlays <- overlays$edges
+  incident <- identical(overlay_mode, "incident")
+  if (!incident && !identical(overlay_mode, "all")) {
+    stop('Use overlay_mode = "all" or "incident".', call. = FALSE)
+  }
+  if (incident && !is.data.frame(overlays)) {
+    stop('Supply an edge table for overlay_mode = "incident".', call. = FALSE)
   }
   overlay <- resolve_overlay(overlays, coords, color_res$keep, pc_axes)
   # Missing colors hide marks, without filtering the graph or its coordinate frame.

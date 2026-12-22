@@ -1,5 +1,12 @@
 # vizier 0.8.0
 
+- **Breaking change for graph overlays.** Replace
+  `prepare_overlay(xy, list(edges = edges, route = "hammer"))` and inline
+  Hammer lists with `h <- prepare_overlay(xy, edges)` and `overlays = h`.
+  Use `restyle_overlay(h, alpha = "weight", alpha_bins = 4L)` to change
+  opacity without routing again. Print `h` to see its settings.
+  In Plotly, replace `overlays = list(edges = edges, mode = "incident")`
+  with `overlays = edges, overlay_mode = "incident"`.
 - Plotly preserves category colors when labels contain newlines. Set
   `NA_color` to show missing values or `show_axes = FALSE` to hide the axes.
 - `cex` now scales text in ggplot2 and Plotly. The defaults are 3.87 mm
@@ -27,7 +34,7 @@
   the new paths. Drawing prepared overlays and selecting ranks use less memory.
 - Hammer edge bundling now runs in vizier, uses less memory and no longer requires
   igraph or edgebundle. Building vizier from source requires a C++17 compiler.
-- To prepare graphs in parallel, add `n_threads = 4L` to the Hammer specification.
+- To prepare graphs in parallel, add `n_threads = 4L` to `prepare_overlay()`.
   On large graphs, workers pick up more paths as they finish. Thread counts
   produce the same paths. On graphs with at least 20,000 edges, caching the
   gradient coefficients can introduce rounding differences from earlier versions.

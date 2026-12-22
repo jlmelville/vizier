@@ -1,16 +1,10 @@
 hammer_fixture <- function() {
   list(
     xy = cbind(c(1, 4, 0, 3, 7, 5, 2), c(2, 0, 4, 5, 1, 3, 8)),
-    spec = list(
-      edges = data.frame(
-        from = c(3, 2, 5, 4, 2, 1, 1),
-        to = c(3, 6, 3, 1, 1, 4, 5),
-        weight = c(1, 0.02, 0.26, 0.52, 0.73, 0.1, 0.95)
-      ),
-      route = "hammer",
-      alpha = "weight",
-      alpha_limits = c(0, 1),
-      alpha_range = c(0.01, 0.25)
+    edges = data.frame(
+      from = c(3, 2, 5, 4, 2, 1, 1),
+      to = c(3, 6, 3, 1, 1, 4, 5),
+      weight = c(1, 0.02, 0.26, 0.52, 0.73, 0.1, 0.95)
     )
   )
 }
@@ -20,7 +14,7 @@ test_that("one Hammer preparation supplies all three renderers", {
   skip_if_not_installed("plotly")
   fixture <- hammer_fixture()
   xy <- fixture$xy
-  spec <- fixture$spec
+  edges <- fixture$edges
   original <- vizier:::hammer_paths
   calls <- 0L
   local_mocked_bindings(
@@ -30,16 +24,16 @@ test_that("one Hammer preparation supplies all three renderers", {
     },
     .package = "vizier"
   )
-  hammer <- prepare_overlay(xy, spec, pc_axes = TRUE)
+  hammer <- prepare_overlay(xy, edges, alpha = "weight", pc_axes = TRUE)
   ids <- c(2L, 3L, 4L, 5L, 7L)
   expect_identical(hammer$edges$edge_id, ids)
-  expect_equal(hammer$edges$weight, spec$edges$weight[ids])
-  alpha <- 0.01 + 0.24 * spec$edges$weight[ids]
+  expect_equal(hammer$edges$weight, edges$weight[ids])
+  alpha <- 0.01 + 0.24 * edges$weight[ids]
   rotated <- vizier:::pc_rotate(xy)
   paths <- lapply(ids, function(id) {
     path <- hammer$paths[hammer$paths$edge_id == id, c("x", "y")]
     endpoints <- unname(as.matrix(path[c(1L, nrow(path)), ]))
-    rows <- c(spec$edges$from[id], spec$edges$to[id])
+    rows <- c(edges$from[id], edges$to[id])
     forward <- rotated[rows, , drop = FALSE]
     expect_true(
       min(max(abs(endpoints - forward)), max(abs(endpoints - forward[2:1, ]))) <
@@ -72,8 +66,8 @@ test_that("one Hammer preparation supplies all three renderers", {
   expect_equal(layer$y, hammer$paths$y)
   expect_equal(as.numeric(layer$alpha), alpha[match(hammer$paths$edge_id, ids)])
 
-  binned <- hammer
-  binned$alpha_bins <- 4L
+  binned <- restyle_overlay(hammer, alpha_bins = 4L)
+  expect_identical(restyle_overlay(binned, alpha_bins = NULL), hammer)
   widget <- embed_plotly(xy, score, overlays = binned, pc_axes = TRUE)
   traces <- plotly::plotly_build(widget)$x$data
   points <- plotly::plotly_build(embed_plotly(xy, score, pc_axes = TRUE))
@@ -102,16 +96,14 @@ test_that("one Hammer preparation supplies all three renderers", {
   expect_identical(calls, 1L)
 })
 
-test_that("inline routing, display filtering and coordinate checks agree", {
+test_that("display filtering and coordinate checks agree", {
   skip_if_not_installed("ggplot2")
   fixture <- hammer_fixture()
   xy <- fixture$xy
-  spec <- fixture$spec
-  spec$quality <- "full"
-  hammer <- prepare_overlay(xy, spec)
+  hammer <- prepare_overlay(xy, fixture$edges, quality = "full")
   # Rows one and four have the two highest scores.
   scores <- c(7, 1, 2, 6, 3, 4, 5)
-  p <- embed_ggplot(xy, scores, top = 2, overlays = spec)
+  p <- embed_ggplot(xy, scores, top = 2, overlays = hammer)
   expect_equal(
     p$layers[[1]]$data$edge_id,
     hammer$paths$edge_id[hammer$paths$edge_id == 4L]
@@ -125,45 +117,77 @@ test_that("inline routing, display filtering and coordinate checks agree", {
   expect_length(embed_ggplot(xy, scores, top = 1, overlays = hammer)$layers, 1L)
 })
 
+test_that("preparation and restyling reject obsolete or inexact options", {
+  f <- hammer_fixture()
+  xy <- f$xy
+  edges <- f$edges
+  old <- list(edges = edges, route = "hammer")
+  expect_error(prepare_overlay(xy, old), "prepare_overlay")
+  expect_error(prepare_overlay(xy, overlay = old), "prepare_overlay")
+  expect_error(base_plot_args(xy, overlays = old), "prepare_overlay")
+  expect_error(prepare_overlay(xy, edges, alpha_bin = 4), "alpha_bins")
+  expect_error(prepare_overlay(xy, edges, "weight"), "full")
+  expect_error(prepare_overlay(xy, edges, n_threads = matrix(1)), "n_threads")
+  h <- prepare_overlay(xy, edges)
+  expect_error(restyle_overlay(old), "prepare_overlay")
+  expect_error(restyle_overlay(h, alpha_bin = 3), "alpha_bins")
+  expect_error(restyle_overlay(h, quality = "full"), "opacity")
+  for (bad in list("w", NULL, matrix("weight"), c("constant", "weight"))) {
+    expect_error(prepare_overlay(xy, edges, alpha = bad), "alpha")
+    expect_error(restyle_overlay(h, alpha = bad), "alpha")
+  }
+  expect_error(restyle_overlay(h, alpha_limits = matrix(0:1)), "alpha_limits")
+  expect_error(restyle_overlay(h, alpha_range = matrix(0:1)), "alpha_range")
+  expect_error(restyle_overlay(h, alpha_bins = matrix(2)), "alpha_bins")
+  h$alpha_bin <- 4
+  expect_error(base_plot_args(xy, overlays = h), "alpha_bin.*restyle_overlay")
+})
+
+test_that("empty graphs and saved preparations have usable defaults", {
+  xy <- hammer_fixture()$xy
+  empty <- data.frame(from = integer(), to = integer())
+  h <- prepare_overlay(xy, empty)
+  expect_equal(nrow(h$paths), 0L)
+  expect_error(prepare_overlay(xy, empty, alpha_bins = 1), "alpha_bins")
+  expect_error(prepare_overlay(xy, empty, alpha = "weight"), "weight")
+  expect_output(printed <- withVisible(print(h)), "edges: 0.*auto.*constant")
+  expect_false(printed$visible)
+  expect_identical(printed$value, h)
+  empty$weight <- numeric()
+  weighted <- prepare_overlay(xy, empty, alpha = "weight", quality = "full")
+  expect_output(print(weighted), "full.*weight.*continuous")
+  h <- prepare_overlay(xy, hammer_fixture()$edges)
+  old <- h[c("coords", "pc_axes", "edges", "quality", "paths")]
+  old$route <- "hammer"
+  class(old) <- "vizier_overlay"
+  local_mocked_bindings(lines = function(...) NULL, .package = "graphics")
+  expect_silent(base_plot_args(xy, overlays = old))
+  binned <- restyle_overlay(old, alpha = "weight", alpha_bins = 3L)
+  expect_output(print(binned), "edges: 5.*3 levels")
+  expect_identical(binned$paths, h$paths)
+})
+
 test_that("weight mapping validates, clips and rounds at draw time", {
-  fixture <- hammer_fixture()
-  spec <- fixture$spec
-  spec$edges <- data.frame(from = integer(), to = integer(), weight = numeric())
-  hammer <- prepare_overlay(fixture$xy, spec)
-  expect_equal(nrow(hammer$paths), 0L)
-  spec$alpha_bins <- 1L
-  expect_error(prepare_overlay(fixture$xy, spec), "alpha_bins")
-  spec$alpha_bins <- NULL
-  spec$edges$weight <- NULL
-  expect_error(prepare_overlay(fixture$xy, spec), "weight")
-  spec$alpha <- NULL
-  expect_equal(nrow(prepare_overlay(fixture$xy, spec)$edges), 0L)
-  expect_error(prepare_overlay(fixture$xy, list()), "route")
-  spec$invalid <- TRUE
-  expect_error(prepare_overlay(fixture$xy, spec), "Unknown")
-  style <- list(
-    edges = data.frame(weight = c(-1, 0, 0.55, 1, 2)),
-    alpha = "weight"
-  )
+  f <- hammer_fixture()
+  style <- prepare_overlay(f$xy, f$edges, alpha = "weight")
+  style$edges$weight <- c(-1, 0, 0.55, 1, 2)
   expect_equal(vizier:::overlay_alpha(style), c(0.01, 0.01, 0.142, 0.25, 0.25))
-  style$alpha_limits <- c(0, 2)
-  style$alpha_range <- c(0.2, 0.8)
-  style$alpha_bins <- 3L
+  style <- restyle_overlay(
+    style,
+    alpha_limits = c(0, 2),
+    alpha_range = c(0.2, 0.8),
+    alpha_bins = 3L
+  )
   expect_equal(vizier:::overlay_alpha(style), c(0.2, 0.2, 0.5, 0.5, 0.8))
-  style$alpha_bins <- 1.5
-  expect_error(vizier:::overlay_alpha(style), "alpha_bins")
-  style$alpha_range <- c(0, 2)
-  expect_error(vizier:::overlay_alpha(style), "alpha_range")
-  style$alpha_limits <- c(1, 1)
-  expect_error(vizier:::overlay_alpha(style), "alpha_limits")
+  expect_error(restyle_overlay(style, alpha_bins = 1.5), "alpha_bins")
+  expect_error(restyle_overlay(style, alpha_range = c(0, 2)), "alpha_range")
+  expect_error(restyle_overlay(style, alpha_limits = c(1, 1)), "alpha_limits")
 })
 
 test_that("native Hammer paths match the reference at every thread count", {
   fixture <- hammer_fixture()
   route <- function(threads) {
-    spec <- fixture$spec
-    spec$n_threads <- threads
-    prepare_overlay(fixture$xy, spec)$paths
+    prepare_overlay(fixture$xy, fixture$edges, n_threads = threads)$paths
   }
   serial <- route(0L)
   expect_identical(route(1L), serial)
@@ -197,9 +221,10 @@ test_that("Hammer quality accepts only auto and full", {
     character(),
     matrix("auto")
   )) {
-    spec <- fixture$spec
-    spec$quality <- bad
-    expect_error(prepare_overlay(fixture$xy, spec), "'quality'")
+    expect_error(
+      prepare_overlay(fixture$xy, fixture$edges, quality = bad),
+      "'quality'"
+    )
   }
 })
 
@@ -211,16 +236,8 @@ test_that("automatic grouping uses the number of distinct routed edges", {
   edges <- data.frame(from = pairs[1L, ], to = pairs[2L, ])
   # Duplicates and loops increase the raw count past the cutoff.
   small <- rbind(edges[-20000L, ], c(2L, 1L), c(1L, 1L))
-  route <- function(edges, quality = NULL, threads = 1L) {
-    prepare_overlay(
-      xy,
-      list(
-        edges = edges,
-        route = "hammer",
-        quality = quality,
-        n_threads = threads
-      )
-    )
+  route <- function(edges, quality = "auto", threads = 1L) {
+    prepare_overlay(xy, edges, quality = quality, n_threads = threads)
   }
   expect_identical(route(small)$paths, route(small, "full")$paths)
   auto <- route(edges)
@@ -249,17 +266,16 @@ test_that("auto falls back to full for large graphs with dispersed edges", {
   i <- seq_len(201L)
   xy <- cbind(cos(i), sin(2 * i))
   pairs <- utils::combn(i, 2L)
-  spec <- list(
-    edges = data.frame(from = pairs[1L, ], to = pairs[2L, ]),
-    route = "hammer",
-    n_threads = 1L
+  edges <- data.frame(from = pairs[1L, ], to = pairs[2L, ])
+  serial <- prepare_overlay(xy, edges, n_threads = 1L)
+  expect_identical(
+    serial$paths,
+    prepare_overlay(xy, edges, quality = "full")$paths
   )
-  serial <- prepare_overlay(xy, spec)
-  full <- spec
-  full$quality <- "full"
-  expect_identical(serial$paths, prepare_overlay(xy, full)$paths)
-  spec$n_threads <- 3L
-  expect_identical(prepare_overlay(xy, spec)$paths, serial$paths)
+  expect_identical(
+    prepare_overlay(xy, edges, n_threads = 3L)$paths,
+    serial$paths
+  )
   starts <- seq.int(1L, nrow(serial$paths), by = 50L)
   ends <- starts + 49L
   for (axis in seq_len(2L)) {
@@ -272,28 +288,21 @@ test_that("auto falls back to full for large graphs with dispersed edges", {
 
 test_that("Hammer routes a graph with coincident integer coordinates", {
   xy <- matrix(7L, nrow = 3L, ncol = 2L)
-  spec <- list(
-    edges = data.frame(from = 3L, to = 1L),
-    route = "hammer",
-    n_threads = 4L
-  )
-  paths <- prepare_overlay(xy, spec)$paths
+  edges <- data.frame(from = 3L, to = 1L)
+  paths <- prepare_overlay(xy, edges, n_threads = 4L)$paths
   expect_identical(paths$x, rep(7, 50))
   expect_identical(paths$y, rep(7, 50))
   expect_identical(paths$edge_id, rep(1L, 50))
 })
 
 test_that("one retained edge is straight after removing loops and duplicates", {
-  spec <- list(
-    route = "hammer",
-    edges = data.frame(
-      from = c(1, 2, 1),
-      to = c(1, 1, 2),
-      weight = c(0, .75, .25)
-    )
+  edges <- data.frame(
+    from = c(1, 2, 1),
+    to = c(1, 1, 2),
+    weight = c(0, .75, .25)
   )
   for (y in c(0, 2)) {
-    h <- prepare_overlay(cbind(0:1, c(0, y)), spec)
+    h <- prepare_overlay(cbind(0:1, c(0, y)), edges)
     expect_identical(h$paths$edge_id, rep(2L, 50))
     expect_equal(h$edges$weight, .75)
     expect_equal(h$paths$x, seq(0, 1, length.out = 50))
@@ -308,10 +317,8 @@ test_that("Hammer bounds short detours without flattening parallel bridges", {
   )
   edges <- data.frame(from = 1:12, to = c(12:22, 23))
   edges$from[12] <- 6L
-  spec <- list(edges = edges, route = "hammer")
-  h <- prepare_overlay(xy, spec)
-  spec$n_threads <- 3L
-  expect_identical(prepare_overlay(xy, spec)$paths, h$paths)
+  h <- prepare_overlay(xy, edges)
+  expect_identical(prepare_overlay(xy, edges, n_threads = 3L)$paths, h$paths)
   # The bridges start 0.1 units apart and converge near their midpoints.
   y <- matrix(h$paths$y, 50L)
   expect_lt(diff(range(y[25, 1:11])), .02)
@@ -325,7 +332,7 @@ test_that("Hammer bounds short detours without flattening parallel bridges", {
 
 test_that("retained edge blocks preserve gaps, stroke order and editable weights", {
   f <- hammer_fixture()
-  h <- prepare_overlay(f$xy, f$spec)
+  h <- prepare_overlay(f$xy, f$edges, alpha = "weight")
   h$edges$weight <- c(1, 0, 1, 0, 1)
   strokes <- list()
   local_mocked_bindings(
@@ -350,6 +357,6 @@ test_that("retained edge blocks preserve gaps, stroke order and editable weights
   )
   expect_equal(strokes[[1]]$col, "#40404040")
   expect_equal(strokes[[2]]$col, "#40404003")
-  f$spec$edges$weight <- I(matrix(1, 7, 2))
-  expect_error(prepare_overlay(f$xy, f$spec), "weight")
+  f$edges$weight <- I(matrix(1, 7, 2))
+  expect_error(prepare_overlay(f$xy, f$edges, alpha = "weight"), "weight")
 })

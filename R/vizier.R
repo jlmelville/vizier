@@ -115,8 +115,8 @@
 #'   Integer-valued `from` and `to` columns index the original coordinate
 #'   rows. Draw one subdued straight segment per distinct pair behind the
 #'   points or text. Self-loops are omitted. Where `top` is available, both
-#'   endpoints must be selected. For bundled paths, supply a Hammer
-#'   specification or the reusable result of [prepare_overlay()].
+#'   endpoints must be selected. For bundled paths, supply the
+#'   reusable result of [prepare_overlay()].
 #' @param pch A single point symbol or one symbol per observation, in the
 #'   original coordinate row order. Use integer-valued numeric codes or single
 #'   characters as in [graphics::points()]. `NA` and `""` omit points.

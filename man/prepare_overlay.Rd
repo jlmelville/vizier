@@ -2,44 +2,69 @@
 % Please edit documentation in R/hammer.R
 \name{prepare_overlay}
 \alias{prepare_overlay}
+\alias{restyle_overlay}
 \title{Prepare Hammer Paths for Reuse Across Embedding Plots}
 \usage{
-prepare_overlay(coords, overlay, pc_axes = FALSE)
+prepare_overlay(
+  coords,
+  edges,
+  ...,
+  alpha = "constant",
+  alpha_limits = c(0, 1),
+  alpha_range = c(0.01, 0.25),
+  alpha_bins = NULL,
+  quality = "auto",
+  n_threads = 0L,
+  pc_axes = FALSE
+)
+
+restyle_overlay(overlay, ..., alpha, alpha_limits, alpha_range, alpha_bins)
 }
 \arguments{
 \item{coords}{Numeric matrix or data frame with two columns and one row
 per observation, or a list containing it as \code{coords}.}
 
-\item{overlay}{A list with \code{edges} (an edge table as in \code{\link[=embed_edges]{embed_edges()}}) and
-\code{route = "hammer"}. Self-loops are omitted. Each undirected pair keeps
-its first row and weight. The default stroke has opacity 0.25.
-Set \code{alpha = "weight"} to map the numeric \code{weight} column linearly from
-\code{alpha_limits} (default \code{c(0, 1)}) to \code{alpha_range} (default
-\code{c(0.01, 0.25)}). Weights outside the limits use the nearest endpoint.
-Opacity is continuous unless \code{alpha_bins} is set to an integer of at
-least two. This rounds to the nearest equally spaced opacity level,
-including both endpoints, with ties rounded up. Set \code{n_threads} to the
-maximum number of routing threads. The default of 0 and a value of 1
-both run serially. Thread count does not affect the resulting paths.
-The default \code{quality = "auto"} can group edges on large graphs.
-Set \code{quality = "full"} to route each edge individually for all 12 rounds.}
+\item{edges}{An edge table as in \code{\link[=embed_edges]{embed_edges()}}. Self-loops are omitted.
+Each undirected pair keeps its first row and weight.}
+
+\item{...}{Must be empty. Name all following arguments in full.}
+
+\item{alpha}{Use \code{"constant"} for opacity 0.25 or \code{"weight"} to map the
+numeric \code{weight} column linearly to opacity.}
+
+\item{alpha_limits}{Increasing weight limits. Values outside these limits
+use the nearest endpoint.}
+
+\item{alpha_range}{Opacities at the lower and upper weight limits.}
+
+\item{alpha_bins}{Number of equally spaced opacity levels, at least two.
+Weights round to the nearest level, including both endpoints, with ties
+rounded up. Set to \code{NULL} to restore continuous opacity.}
+
+\item{quality}{Use \code{"auto"} to allow grouping on large graphs or \code{"full"}
+to route each edge individually for all 12 rounds.}
+
+\item{n_threads}{Maximum number of routing threads. Both 0 and 1 run
+serially. Thread count does not affect the resulting paths.}
 
 \item{pc_axes}{If \code{TRUE}, the \code{coords} are replaced by the first
 two (unscaled) principal components, which should have the effect of
 rotating the data (with a potential reflection) so the main variance aligns
 along the X-axis. Should not have any other scaling effect.}
+
+\item{overlay}{A prepared overlay returned by \code{prepare_overlay()}.}
 }
 \value{
 A list of class \code{vizier_overlay} with the normalized \code{edges},
 ordered \code{paths} (columns \code{x}, \code{y} and \code{edge_id}), resolved coordinates,
-axis setting and editable opacity settings. The \code{edge_id} in both tables
+axis setting and opacity settings. The \code{edge_id} in both tables
 identifies the original input edge row.
 }
 \description{
 Bundle a graph once with Hammer edge bundling. Pass the result to the
 \code{overlays} argument of \code{\link[=embed_plot]{embed_plot()}}, \code{\link[=embed_ggplot]{embed_ggplot()}} or
-\code{\link[=embed_plotly]{embed_plotly()}}. All three also accept an inline specification, which
-computes the paths for that call.
+\code{\link[=embed_plotly]{embed_plotly()}}. Use \code{restyle_overlay()} to change opacity without
+recomputing paths. Omitted options keep their previous values.
 }
 \details{
 The native router samples each edge at 50 points and moves
@@ -66,18 +91,15 @@ its representative's bend and gets four rounds of individual refinement.
 Grouping preserves the endpoints and can change the curve between them.
 
 Plotly uses one line trace per distinct displayed opacity. Set
-\code{alpha_bins = 4L} on a copy to limit that widget to four edge traces.
+\code{alpha_bins = 4L} with \code{restyle_overlay()} to limit that widget to four edge traces.
 All 50 samples per edge still go to the browser.
 }
 \examples{
 xy <- as.matrix(iris[1:8, c("Sepal.Length", "Sepal.Width")])
 edges <- data.frame(from = 1:4, to = 5:8, weight = c(0.1, 0.4, 0.6, 1))
-hammer <- prepare_overlay(xy, list(
-  edges = edges, route = "hammer", alpha = "weight"
-))
+hammer <- prepare_overlay(xy, edges, alpha = "weight")
 embed_plot(xy, colors = "navy", overlays = hammer)
-binned <- hammer
-binned$alpha_bins <- 4L
+binned <- restyle_overlay(hammer, alpha_bins = 4L)
 if (requireNamespace("plotly", quietly = TRUE)) {
   embed_plotly(xy, colors = "navy", overlays = binned)
 }
