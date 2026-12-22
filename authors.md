@@ -19,7 +19,7 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/jlmelville/vizier/blob/master/DESCRIPTION)
+[`DESCRIPTION`](https://github.com/jlmelville/vizier/blob/v0.8.0/DESCRIPTION)
 
 Melville J (2026). *vizier: Visualization of 2D Datasets in R*. R
 package version 0.8.0, <https://github.com/jlmelville/vizier>.
