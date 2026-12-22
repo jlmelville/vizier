@@ -37,13 +37,13 @@ embed_ggplot(
 
 - coords:
 
-  Matrix of embedded coordinates, with as many rows as observations, and
-  2 columns.
+  Numeric matrix or data frame with two columns and one row per
+  observation, or a list containing it as `coords`.
 
 - x:
 
-  Either a data frame or a column that can be used to derive a suitable
-  vector of colors. Ignored if `colors` is provided.
+  A numeric, logical, factor or character vector, or a data frame. Omit
+  to color by row. Ignored if `colors` is provided.
 
 - colors:
 
@@ -84,7 +84,7 @@ embed_ggplot(
 
 - cex:
 
-  Size passed to the ggplot2 point or text layer.
+  Point size, or a multiplier of the default 3.87 mm text size.
 
 - title:
 
@@ -128,9 +128,9 @@ embed_ggplot(
 
 - NA_color:
 
-  Color to use for `NA` values, which can arise if using a factor column
-  for `x` (or if any item in `colors` is `NA`). By default, these points
-  won't be displayed.
+  Single color to use for `NA` values, which can arise if using a factor
+  column for `x` (or if any item in `colors` is `NA`). By default, these
+  points won't be displayed.
 
 - rev:
 
@@ -158,8 +158,8 @@ embed_ggplot(
   Integer-valued `from` and `to` columns index the original coordinate
   rows. Draw one subdued straight segment per distinct pair behind the
   points or text. Self-loops are omitted. Where `top` is available, both
-  endpoints must be selected. For bundled paths, supply a Hammer
-  specification or the reusable result of
+  endpoints must be selected. For bundled paths, supply the reusable
+  result of
   [`prepare_overlay()`](https://jlmelville.github.io/vizier/reference/prepare_overlay.md).
 
 ## Value

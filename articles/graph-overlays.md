@@ -175,7 +175,8 @@ above.
 embed_plotly(
   xy,
   retained,
-  overlays = list(edges = edges, mode = "incident"),
+  overlays = edges,
+  overlay_mode = "incident",
   limits = c(0, 1),
   color_scheme = "grDevices::Viridis",
   fixed_aspect = TRUE,
@@ -188,8 +189,8 @@ embed_plotly(
 ```
 
 The mean fraction retained here is 0.71. If you’re only interested in
-connections between species, change `edges = edges` to
-`edges = between`. Clicking a flower with no cross-species edges then
+connections between species, change `overlays = edges` to
+`overlays = between`. Clicking a flower with no cross-species edges then
 clears the lines.
 
 ### Bundling the fitted graph
@@ -200,7 +201,9 @@ stronger ones more ink. Membership weight maps linearly to opacity, from
 0.01 at weight 0 to 0.25 at weight 1.
 [`prepare_overlay()`](https://jlmelville.github.io/vizier/reference/prepare_overlay.md)
 computes the Hammer paths once. For a larger graph, add `n_threads = 4L`
-to the specification to use up to four threads during preparation.
+to
+[`prepare_overlay()`](https://jlmelville.github.io/vizier/reference/prepare_overlay.md)
+to use up to four threads during preparation.
 
 Use the bundles to see where many connections run together. A curve can
 bend toward nearby edges even when they belong to a different group of
@@ -211,14 +214,7 @@ view above.
 
 ``` r
 
-weighted_hammer <- list(
-  edges = edges,
-  route = "hammer",
-  alpha = "weight",
-  alpha_limits = c(0, 1),
-  alpha_range = c(0.01, 0.25)
-)
-hammer <- prepare_overlay(xy, weighted_hammer)
+hammer <- prepare_overlay(xy, edges, alpha = "weight")
 ```
 
 ``` r
@@ -288,8 +284,7 @@ still hover over a flower to read its score.
 
 ``` r
 
-hammer_plotly <- hammer
-hammer_plotly$alpha_bins <- 4L
+hammer_plotly <- restyle_overlay(hammer, alpha_bins = 4L)
 embed_plotly(
   xy,
   retained,
@@ -312,6 +307,6 @@ edges, Hammer bins the endpoints into 256 cells per axis. If at least
 three edges on average join the same pair of cells, one path represents
 each group. Each edge still gets its own endpoints and four rounds of
 refinement. For a closer look at the route of a particular edge, set
-`weighted_hammer$quality <- "full"` before calling
+`quality = "full"` in
 [`prepare_overlay()`](https://jlmelville.github.io/vizier/reference/prepare_overlay.md)
 to give every edge all twelve rounds.

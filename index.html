@@ -98,11 +98,17 @@
 <p>Create a plot of the first two principal components (PCA) for the <code>iris</code> dataset:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pca_iris</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/prcomp.html" class="external-link">prcomp</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span>, <span class="op">-</span><span class="fl">5</span><span class="op">]</span>, retx <span class="op">=</span> <span class="cn">TRUE</span>, rank. <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
-<p>Simplest use of <code>embed_plot</code>: pass in data frame and it will use the last (in this case, only) factor column it finds and the stable built-in <code>Polychrome 36</code> categorical palette.</p>
+<p>Simplest use of <code>embed_plot</code>: pass in data frame and it will use the last (in this case, only) factor column it finds. The default palette puts the pale grey from <code>Polychrome 36</code> last.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/embed_plot.html">embed_plot</a></span><span class="op">(</span><span class="va">pca_iris</span><span class="op">$</span><span class="va">x</span>, <span class="va">iris</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
 <img src="reference/figures/embed_ex.png" title="embed_plot(pca_iris$x, iris)" alt="Default embed plot result"><div class="figcaption">Default embed plot result</div>
+</div>
+<p>To add a legend, install <code>ggplot2</code> with <code>install.packages("ggplot2")</code>. You can give the legend a title with <code>labs()</code> just as you would in any ggplot.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="reference/embed_ggplot.html">embed_ggplot</a></span><span class="op">(</span><span class="va">pca_iris</span><span class="op">$</span><span class="va">x</span>, <span class="va">iris</span>, cex <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="op">+</span> <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>color <span class="op">=</span> <span class="st">"Species"</span><span class="op">)</span></span></code></pre></div>
+<div class="float">
+<img src="reference/figures/embed_ggplot.png" alt="Iris PCA with a species legend. The two groups on the right overlap."><div class="figcaption">Iris PCA with a species legend. The two groups on the right overlap.</div>
 </div>
 <p>Numeric cluster labels such as <code>factor(c(1, 9, 1, 9))</code> are categories. A vector of R color names supplies literal colors unless you pass it directly with a named <code>color_scheme</code>. Use <code>colors</code> to specify colors explicitly.</p>
 <p>To draw a graph, pass the result of <a href="https://jlmelville.github.io/vizier/reference/embed_edges.html"><code>embed_edges()</code></a> to <code>overlays</code>. For a bundled overview you can reuse across plots, see <a href="https://jlmelville.github.io/vizier/reference/prepare_overlay.html"><code>prepare_overlay()</code></a>.</p>
@@ -134,7 +140,8 @@
 <div class="license">
 <h2 data-toc-skip>License</h2>
 <ul class="list-unstyled">
-<li>GPL (&gt;= 3)</li>
+<li><a href="LICENSE.html">Full license</a></li>
+<li><small>GPL (&gt;= 3)</small></li>
 </ul>
 </div>
 
@@ -150,6 +157,7 @@
 <h2 data-toc-skip>Developers</h2>
 <ul class="list-unstyled">
 <li>James Melville <br><small class="roles"> Author, maintainer, copyright holder </small>   </li>
+<li><a href="authors.html">More about authors...</a></li>
 </ul>
 </div>
 

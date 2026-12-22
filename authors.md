@@ -4,6 +4,18 @@
 
 - **James Melville**. Author, maintainer, copyright holder.
 
+- **Anton Mikhailov**. Contributor.  
+  Turbo colormap
+
+- **Google LLC**. Copyright holder.  
+  Turbo colormap
+
+- **edgebundle authors**. Copyright holder.  
+  Hammer edge bundling
+
+- **RcppParallel authors**. Contributor.  
+  Parallel loop adapted in pforr.h
+
 ## Citation
 
 Source:

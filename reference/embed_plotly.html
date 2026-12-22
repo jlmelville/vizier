@@ -70,7 +70,10 @@ color, using Plotly.</p>
 <span>  rev <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  fixed_aspect <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  overlays <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  overlays <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  show_axes <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  NA_color <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  overlay_mode <span class="op">=</span> <span class="st">"all"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -79,13 +82,13 @@ color, using Plotly.</p>
 
 
 <dl><dt id="arg-coords">coords<a class="anchor" aria-label="anchor" href="#arg-coords"></a></dt>
-<dd><p>Matrix of embedded coordinates, with as many rows as
-observations, and 2 columns.</p></dd>
+<dd><p>Numeric matrix or data frame with two columns and one row
+per observation, or a list containing it as <code>coords</code>.</p></dd>
 
 
 <dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>Either a data frame or a column that can be used to derive a
-suitable vector of colors. Ignored if <code>colors</code> is provided.</p></dd>
+<dd><p>A numeric, logical, factor or character vector, or a data frame.
+Omit to color by row. Ignored if <code>colors</code> is provided.</p></dd>
 
 
 <dt id="arg-colors">colors<a class="anchor" aria-label="anchor" href="#arg-colors"></a></dt>
@@ -121,7 +124,7 @@ if there is some external absolute scale that should be used. Ignored if
 then any value that lies outside the <code>limits</code> is clipped to the limiting
 values. If <code>tooltip = NULL</code> then the original values will be preserved in
 the tooltip. If <code>clip_limit_values = FALSE</code>, then values outside the
-<code>limits</code> will be hidden.</p></dd>
+<code>limits</code> will be hidden even when <code>NA_color</code> is set.</p></dd>
 
 
 <dt id="arg-title">title<a class="anchor" aria-label="anchor" href="#arg-title"></a></dt>
@@ -133,7 +136,7 @@ the tooltip. If <code>clip_limit_values = FALSE</code>, then values outside the
 
 
 <dt id="arg-cex">cex<a class="anchor" aria-label="anchor" href="#arg-cex"></a></dt>
-<dd><p>Size of the points. Ignored if <code>text</code> is provided.</p></dd>
+<dd><p>Size multiplier for points (6 pixels) or text (12 pixels).</p></dd>
 
 
 <dt id="arg-text">text<a class="anchor" aria-label="anchor" href="#arg-text"></a></dt>
@@ -193,14 +196,28 @@ visible ranges.</p></dd>
 <dt id="arg-overlays">overlays<a class="anchor" aria-label="anchor" href="#arg-overlays"></a></dt>
 <dd><p>Optional edge table from <code><a href="embed_edges.html">embed_edges()</a></code> or a data frame
 with original row IDs in <code>from</code> and <code>to</code>. A table draws all its pairs.
-Supply <code>list(edges = table, mode = "incident")</code> to start with points
-only. Click a point or text label to show its incoming and outgoing
-edges. Each click replaces the previous neighborhood. Clicking an
-isolated point clears the lines. Reciprocal pairs draw once. The
-standalone widget carries the adjacency index and endpoint coordinates.
-For a bundled overview, supply a Hammer specification or a prepared
-object from <code><a href="prepare_overlay.html">prepare_overlay()</a></code>. Set its <code>alpha_bins</code> to bound the number
-of edge traces.</p></dd>
+For a bundled overview, use <code><a href="prepare_overlay.html">prepare_overlay()</a></code>. Set <code>alpha_bins</code> with
+<code><a href="prepare_overlay.html">restyle_overlay()</a></code> to bound the number of edge traces.</p></dd>
+
+
+<dt id="arg-show-axes">show_axes<a class="anchor" aria-label="anchor" href="#arg-show-axes"></a></dt>
+<dd><p>If <code>TRUE</code>, the axes, axis labels (and frame) are
+displayed.</p></dd>
+
+
+<dt id="arg-na-color">NA_color<a class="anchor" aria-label="anchor" href="#arg-na-color"></a></dt>
+<dd><p>Single color to use for <code>NA</code> values, which can arise if using
+a factor column for <code>x</code> (or if any item in <code>colors</code> is <code>NA</code>). By default,
+these points won't be displayed.</p></dd>
+
+
+<dt id="arg-overlay-mode">overlay_mode<a class="anchor" aria-label="anchor" href="#arg-overlay-mode"></a></dt>
+<dd><p>Use <code>"all"</code> to draw the graph or <code>"incident"</code> with a
+straight edge table to start with points only. Click a point or text
+label to show its incoming and outgoing edges. Each click replaces the
+previous neighborhood. Clicking an isolated point clears the lines.
+Reciprocal pairs draw once. The standalone widget carries the adjacency
+index and endpoint coordinates.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -215,8 +232,12 @@ Viewer pane.</p>
 <a href="https://plotly.com/r/" class="external-link">https://plotly.com/r/</a>.</p>
 <p>See <code><a href="embed_plot.html">embed_plot()</a></code> for color selection and palette options. Numeric markers
 use an interpolated scale and an optional colorbar. Numeric text uses the
-palette colors directly without a colorbar. Missing colors hide points and
-labels while retaining the coordinate extent and graph edges.</p>
+palette colors directly without a colorbar. By default, missing colors hide
+points and labels while retaining the coordinate extent and graph edges.
+Use <code>NA_color</code> to display those points or labels in a replacement color.</p>
+<p>To try WebGL for a large scatter plot, pass the widget to
+<code><a href="https://rdrr.io/pkg/plotly/man/toWebGL.html" class="external-link">plotly::toWebGL()</a></code>. For example, <code>plotly::toWebGL(embed_plotly(xy, x))</code>
+converts the marker traces. This requires browser support for WebGL.</p>
     </div>
 
     <div class="section level2">

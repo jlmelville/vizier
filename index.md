@@ -58,8 +58,8 @@ pca_iris <- stats::prcomp(iris[, -5], retx = TRUE, rank. = 2)
 ```
 
 Simplest use of `embed_plot`: pass in data frame and it will use the
-last (in this case, only) factor column it finds and the stable built-in
-`Polychrome 36` categorical palette.
+last (in this case, only) factor column it finds. The default palette
+puts the pale grey from `Polychrome 36` last.
 
 ``` r
 
@@ -70,6 +70,20 @@ embed_plot(pca_iris$x, iris)
 result](reference/figures/embed_ex.png "embed_plot(pca_iris$x, iris)")
 
 Default embed plot result
+
+To add a legend, install `ggplot2` with `install.packages("ggplot2")`.
+You can give the legend a title with `labs()` just as you would in any
+ggplot.
+
+``` r
+
+embed_ggplot(pca_iris$x, iris, cex = 2) + ggplot2::labs(color = "Species")
+```
+
+![Iris PCA with a species legend. The two groups on the right
+overlap.](reference/figures/embed_ggplot.png)
+
+Iris PCA with a species legend. The two groups on the right overlap.
 
 Numeric cluster labels such as `factor(c(1, 9, 1, 9))` are categories. A
 vector of R color names supplies literal colors unless you pass it

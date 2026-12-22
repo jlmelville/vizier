@@ -27,7 +27,10 @@ embed_plotly(
   rev = FALSE,
   verbose = FALSE,
   fixed_aspect = FALSE,
-  overlays = NULL
+  overlays = NULL,
+  show_axes = TRUE,
+  NA_color = NULL,
+  overlay_mode = "all"
 )
 ```
 
@@ -35,13 +38,13 @@ embed_plotly(
 
 - coords:
 
-  Matrix of embedded coordinates, with as many rows as observations, and
-  2 columns.
+  Numeric matrix or data frame with two columns and one row per
+  observation, or a list containing it as `coords`.
 
 - x:
 
-  Either a data frame or a column that can be used to derive a suitable
-  vector of colors. Ignored if `colors` is provided.
+  A numeric, logical, factor or character vector, or a data frame. Omit
+  to color by row. Ignored if `colors` is provided.
 
 - colors:
 
@@ -78,7 +81,7 @@ embed_plotly(
   lies outside the `limits` is clipped to the limiting values. If
   `tooltip = NULL` then the original values will be preserved in the
   tooltip. If `clip_limit_values = FALSE`, then values outside the
-  `limits` will be hidden.
+  `limits` will be hidden even when `NA_color` is set.
 
 - title:
 
@@ -90,7 +93,7 @@ embed_plotly(
 
 - cex:
 
-  Size of the points. Ignored if `text` is provided.
+  Size multiplier for points (6 pixels) or text (12 pixels).
 
 - text:
 
@@ -151,15 +154,30 @@ embed_plotly(
   Optional edge table from
   [`embed_edges()`](https://jlmelville.github.io/vizier/reference/embed_edges.md)
   or a data frame with original row IDs in `from` and `to`. A table
-  draws all its pairs. Supply `list(edges = table, mode = "incident")`
-  to start with points only. Click a point or text label to show its
-  incoming and outgoing edges. Each click replaces the previous
+  draws all its pairs. For a bundled overview, use
+  [`prepare_overlay()`](https://jlmelville.github.io/vizier/reference/prepare_overlay.md).
+  Set `alpha_bins` with
+  [`restyle_overlay()`](https://jlmelville.github.io/vizier/reference/prepare_overlay.md)
+  to bound the number of edge traces.
+
+- show_axes:
+
+  If `TRUE`, the axes, axis labels (and frame) are displayed.
+
+- NA_color:
+
+  Single color to use for `NA` values, which can arise if using a factor
+  column for `x` (or if any item in `colors` is `NA`). By default, these
+  points won't be displayed.
+
+- overlay_mode:
+
+  Use `"all"` to draw the graph or `"incident"` with a straight edge
+  table to start with points only. Click a point or text label to show
+  its incoming and outgoing edges. Each click replaces the previous
   neighborhood. Clicking an isolated point clears the lines. Reciprocal
   pairs draw once. The standalone widget carries the adjacency index and
-  endpoint coordinates. For a bundled overview, supply a Hammer
-  specification or a prepared object from
-  [`prepare_overlay()`](https://jlmelville.github.io/vizier/reference/prepare_overlay.md).
-  Set its `alpha_bins` to bound the number of edge traces.
+  endpoint coordinates.
 
 ## Value
 
@@ -177,8 +195,15 @@ See
 [`embed_plot()`](https://jlmelville.github.io/vizier/reference/embed_plot.md)
 for color selection and palette options. Numeric markers use an
 interpolated scale and an optional colorbar. Numeric text uses the
-palette colors directly without a colorbar. Missing colors hide points
-and labels while retaining the coordinate extent and graph edges.
+palette colors directly without a colorbar. By default, missing colors
+hide points and labels while retaining the coordinate extent and graph
+edges. Use `NA_color` to display those points or labels in a replacement
+color.
+
+To try WebGL for a large scatter plot, pass the widget to
+[`plotly::toWebGL()`](https://rdrr.io/pkg/plotly/man/toWebGL.html). For
+example, `plotly::toWebGL(embed_plotly(xy, x))` converts the marker
+traces. This requires browser support for WebGL.
 
 ## Examples
 

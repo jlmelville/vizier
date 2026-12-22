@@ -21,3 +21,14 @@ holder\]
 Authors:
 
 - James Melville <jlmelville@gmail.com> \[copyright holder\]
+
+Other contributors:
+
+- Anton Mikhailov (Turbo colormap) \[contributor\]
+
+- Google LLC (Turbo colormap) \[copyright holder\]
+
+- edgebundle authors (Hammer edge bundling) \[copyright holder\]
+
+- RcppParallel authors (Parallel loop adapted in pforr.h)
+  \[contributor\]

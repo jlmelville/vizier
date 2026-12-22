@@ -83,13 +83,13 @@ ggplot layers.</p>
 
 
 <dl><dt id="arg-coords">coords<a class="anchor" aria-label="anchor" href="#arg-coords"></a></dt>
-<dd><p>Matrix of embedded coordinates, with as many rows as
-observations, and 2 columns.</p></dd>
+<dd><p>Numeric matrix or data frame with two columns and one row
+per observation, or a list containing it as <code>coords</code>.</p></dd>
 
 
 <dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>Either a data frame or a column that can be used to derive a
-suitable vector of colors. Ignored if <code>colors</code> is provided.</p></dd>
+<dd><p>A numeric, logical, factor or character vector, or a data frame.
+Omit to color by row. Ignored if <code>colors</code> is provided.</p></dd>
 
 
 <dt id="arg-colors">colors<a class="anchor" aria-label="anchor" href="#arg-colors"></a></dt>
@@ -129,7 +129,7 @@ common view.</p></dd>
 
 
 <dt id="arg-cex">cex<a class="anchor" aria-label="anchor" href="#arg-cex"></a></dt>
-<dd><p>Size passed to the ggplot2 point or text layer.</p></dd>
+<dd><p>Point size, or a multiplier of the default 3.87 mm text size.</p></dd>
 
 
 <dt id="arg-title">title<a class="anchor" aria-label="anchor" href="#arg-title"></a></dt>
@@ -174,7 +174,7 @@ displayed.</p></dd>
 
 
 <dt id="arg-na-color">NA_color<a class="anchor" aria-label="anchor" href="#arg-na-color"></a></dt>
-<dd><p>Color to use for <code>NA</code> values, which can arise if using
+<dd><p>Single color to use for <code>NA</code> values, which can arise if using
 a factor column for <code>x</code> (or if any item in <code>colors</code> is <code>NA</code>). By default,
 these points won't be displayed.</p></dd>
 
@@ -203,8 +203,8 @@ visible ranges.</p></dd>
 Integer-valued <code>from</code> and <code>to</code> columns index the original coordinate
 rows. Draw one subdued straight segment per distinct pair behind the
 points or text. Self-loops are omitted. Where <code>top</code> is available, both
-endpoints must be selected. For bundled paths, supply a Hammer
-specification or the reusable result of <code><a href="prepare_overlay.html">prepare_overlay()</a></code>.</p></dd>
+endpoints must be selected. For bundled paths, supply the
+reusable result of <code><a href="prepare_overlay.html">prepare_overlay()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
