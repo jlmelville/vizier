@@ -1,4 +1,33 @@
-Hammer edge bundling in src/hammer.h adapts src/kdeeb.cpp from edgebundle 1.0.1.
+Turbo colormap (R/turbo.R)
+
+Copyright 2019 Google LLC.
+Author: Anton Mikhailov
+SPDX-License-Identifier: Apache-2.0
+
+James Melville adapted the original Python table and interpolation code for R.
+The R implementation supports range selection, reversal and input validation.
+The Apache License, Version 2.0 is included in licenses/Apache-2.0.
+
+https://gist.github.com/mikhailov-work/ee72ba4191942acecc03fe6da94fc73f
+https://gist.github.com/jlmelville/be981e2f36485d8ef9616aef60fd52ab
+
+Parallel loops (src/pforr.h)
+
+Copyright (C) 2020 James Melville
+
+This header comes from rnndescent. It adapts the parallel loop from
+RcppParallel to use standard C++ threads. The header is distributed under
+the GNU General Public License, version 2 or later. The RcppParallel
+maintainers documented the licensing change in issue 134.
+
+https://github.com/jlmelville/rnndescent/blob/master/inst/include/pforr.h
+https://github.com/RcppCore/RcppParallel/issues/134
+https://github.com/cran/RcppParallel/blob/5.1.1/DESCRIPTION
+
+Hammer edge bundling (src/hammer.h)
+
+Adapted from src/kdeeb.cpp in edgebundle 1.0.1.
+https://github.com/cran/edgebundle/blob/1.0.1/LICENSE
 
 MIT License
 

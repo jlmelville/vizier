@@ -1,6 +1,9 @@
 ^.*\.Rproj$
 ^\.Rproj\.user$
 ^README\.md$
+^LICENSE\.md$
+^vizier-review-[[:xdigit:]]+\.md$
+^vizier-hammer-[[:xdigit:]]+\.html$
 ^img$
 ^.*DONTCHECKMEIN.*$
 plans/

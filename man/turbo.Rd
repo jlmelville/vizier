@@ -31,7 +31,7 @@ pie(rep(1, 12), col = rainbow(12), main = "RGB/HSV")
 pie(rep(1, 12), col = turbo(12), main = "turbo")
 }
 \references{
-Mikhailkov, A. (2019).
+Mikhailov, A. (2019).
 Google AI Blog: Turbo, An Improved Rainbow Colormap for Visualization.
 \url{https://ai.googleblog.com/2019/08/turbo-improved-rainbow-colormap-for.html}.
 Accessed August 26, 2020.

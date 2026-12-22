@@ -1,3 +1,8 @@
+# Turbo colormap by Anton Mikhailov. Copyright 2019 Google LLC.
+# SPDX-License-Identifier: Apache-2.0
+# James Melville adapted the Python implementation for R, with interpolation,
+# range selection, reversal and input validation. See inst/COPYRIGHTS.
+
 #' Turbo Color Palette
 #'
 #' Create a vector of n contiguous colors using the Turbo rainbow colormap.
@@ -12,7 +17,7 @@
 #' by passing `cv` to [grDevices::palette()], as a `col =` specification in
 #' graphics functions or in `par`.
 #' @references
-#' Mikhailkov, A. (2019).
+#' Mikhailov, A. (2019).
 #' Google AI Blog: Turbo, An Improved Rainbow Colormap for Visualization.
 #' <https://ai.googleblog.com/2019/08/turbo-improved-rainbow-colormap-for.html>.
 #' Accessed August 26, 2020.

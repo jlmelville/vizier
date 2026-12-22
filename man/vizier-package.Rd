@@ -25,5 +25,13 @@ Authors:
   \item James Melville \email{jlmelville@gmail.com} [copyright holder]
 }
 
+Other contributors:
+\itemize{
+  \item Anton Mikhailov (Turbo colormap) [contributor]
+  \item Google LLC (Turbo colormap) [copyright holder]
+  \item edgebundle authors (Hammer edge bundling) [copyright holder]
+  \item RcppParallel authors (Parallel loop adapted in pforr.h) [contributor]
+}
+
 }
 \keyword{internal}

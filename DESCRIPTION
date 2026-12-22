@@ -2,8 +2,13 @@ Type: Package
 Package: vizier
 Title: Visualization of 2D Datasets in R
 Version: 0.8.0
-Authors@R: 
-    person("James", "Melville", , "jlmelville@gmail.com", role = c("aut", "cre", "cph"))
+Authors@R: c(
+    person("James", "Melville", , "jlmelville@gmail.com", role = c("aut", "cre", "cph")),
+    person("Anton", "Mikhailov", role = "ctb", comment = "Turbo colormap"),
+    person("Google LLC", role = "cph", comment = "Turbo colormap"),
+    person("edgebundle authors", role = "cph", comment = "Hammer edge bundling"),
+    person("RcppParallel authors", role = "ctb", comment = "Parallel loop adapted in pforr.h")
+    )
 Description: Convenience functions for visualizing 2D datasets, coloring
     by factor, color string or numeric scales, with helpful defaults.
 License: GPL (>= 3)
