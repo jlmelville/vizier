@@ -259,7 +259,6 @@ test_that("resolve_colors returns renderer-neutral specifications", {
   expect_identical(specs$identity$keep, c(TRUE, TRUE))
   expect_identical(specs$discrete$palette, c(a = "red", b = "blue"))
   expect_identical(specs$continuous$keep, c(TRUE, FALSE, FALSE))
-  expect_identical(specs$continuous$missing, c(FALSE, FALSE, TRUE))
   expect_length(specs$row$colors, 2)
 })
 
@@ -459,4 +458,18 @@ test_that("logical categories retain their meaning and unsupported input fails",
     base_colors(xy, c(1, NA, 3), NA_color = c("red", "blue")),
     "NA_color"
   )
+})
+
+test_that("plotting controls reject arrays and counts outside integer range", {
+  xy <- cbind(1:3, 4:6)
+  expect_error(embed_plot(xy, cex = matrix(1)), "cex")
+  expect_error(embed_plot(xy, pc_axes = matrix(TRUE)), "pc_axes")
+  expect_error(embed_plot(xy, alpha_scale = matrix(1)), "alpha_scale")
+  for (bad in list(matrix(1), 2^31)) {
+    expect_error(embed_plot(xy, 1:3, top = bad), "top")
+    expect_error(embed_plot(xy, 1:3, num_colors = bad), "num_colors")
+    expect_error(turbo(bad), "'n'")
+  }
+  colors <- base_colors(xy, c(3, 1, NA), top = 1, NA_color = "orange")
+  expect_equal(grDevices::col2rgb(colors, alpha = TRUE)[4, ], c(255, 0, 0))
 })

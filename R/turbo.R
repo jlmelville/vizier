@@ -44,15 +44,7 @@ turbo <- function(n, start = 0, end = 1, rev = FALSE) {
 }
 
 validate_turbo_n <- function(n) {
-  if (
-    !is.numeric(n) ||
-      length(n) != 1 ||
-      is.na(n) ||
-      !is.finite(n) ||
-      n < 1 ||
-      n > .Machine$integer.max ||
-      n != as.integer(n)
-  ) {
+  if (!is_count(n)) {
     stop("'n' must be a positive integer.", call. = FALSE)
   }
 
@@ -61,14 +53,8 @@ validate_turbo_n <- function(n) {
 
 validate_turbo_bounds <- function(start, end) {
   if (
-    !is.numeric(start) ||
-      !is.numeric(end) ||
-      length(start) != 1 ||
-      length(end) != 1 ||
-      is.na(start) ||
-      is.na(end) ||
-      !is.finite(start) ||
-      !is.finite(end) ||
+    !is_finite_scalar(start) ||
+      !is_finite_scalar(end) ||
       start == end ||
       any(c(start, end) < 0) ||
       any(c(start, end) > 1)

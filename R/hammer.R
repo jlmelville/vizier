@@ -86,7 +86,6 @@ prepare_overlay <- function(
       call. = FALSE
     )
   }
-  validate_logical_scalar(pc_axes, "'pc_axes'")
   coords <- prepare_coords(coords, pc_axes = pc_axes)$coords
   if (
     !is.character(quality) ||
@@ -120,15 +119,7 @@ prepare_overlay <- function(
     class = "vizier_overlay"
   )
   overlay_alpha(overlay, validate_only = TRUE)
-  if (
-    !is.numeric(n_threads) ||
-      length(n_threads) != 1L ||
-      !is.null(dim(n_threads)) ||
-      !is.finite(n_threads) ||
-      n_threads < 0 ||
-      n_threads > .Machine$integer.max ||
-      n_threads != floor(n_threads)
-  ) {
+  if (!is_count(n_threads, minimum = 0)) {
     stop("'n_threads' must be a nonnegative integer.", call. = FALSE)
   }
   overlay$paths <- hammer_paths(
@@ -268,15 +259,7 @@ overlay_alpha <- function(overlay, validate_only = FALSE) {
     )
   }
   bins <- overlay[["alpha_bins"]]
-  if (
-    !is.null(bins) &&
-      (!is.numeric(bins) ||
-        !is.null(dim(bins)) ||
-        length(bins) != 1L ||
-        !is.finite(bins) ||
-        bins < 2 ||
-        bins != trunc(bins))
-  ) {
+  if (!is.null(bins) && !is_count(bins, minimum = 2)) {
     stop("'alpha_bins' must be an integer of at least two.", call. = FALSE)
   }
   if (validate_only) {

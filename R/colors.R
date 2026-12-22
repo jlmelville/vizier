@@ -112,7 +112,6 @@ resolve_colors <- function(
     mapped <- if (map_colors) unname(palette[as.character(labels)]) else NULL
     return(color_spec(
       kind = "discrete",
-      values = labels,
       colors = replace_na_color(mapped, NA_color),
       palette = palette,
       keep = rep(TRUE, n),
@@ -164,12 +163,10 @@ resolve_colors <- function(
   }
   color_spec(
     kind = "continuous",
-    values = values,
     colors = mapped,
     palette = palette,
     limits = color_limits,
     keep = keep,
-    missing = !finite,
     mapped_values = mapped_values,
     labels = values
   )
@@ -178,22 +175,18 @@ resolve_colors <- function(
 color_spec <- function(
   kind,
   colors,
-  values = NULL,
   palette = NULL,
   limits = NULL,
   keep,
-  missing = rep(FALSE, length(colors)),
   mapped_values = NULL,
   labels = NULL
 ) {
   list(
     kind = kind,
-    values = values,
     colors = colors,
     palette = palette,
     limits = limits,
     keep = keep,
-    missing = missing,
     mapped_values = mapped_values,
     labels = labels
   )
@@ -350,35 +343,13 @@ recycle_input <- function(x, n, name) {
 }
 
 validate_alpha_scale <- function(alpha_scale) {
-  if (
-    !is.numeric(alpha_scale) ||
-      length(alpha_scale) != 1 ||
-      is.na(alpha_scale) ||
-      !is.finite(alpha_scale) ||
-      alpha_scale < 0 ||
-      alpha_scale > 1
-  ) {
+  if (!is_finite_scalar(alpha_scale) || alpha_scale < 0 || alpha_scale > 1) {
     stop("'alpha_scale' must be a finite number in [0, 1].", call. = FALSE)
   }
 }
 
-validate_logical_scalar <- function(x, name) {
-  if (!is.logical(x) || length(x) != 1 || is.na(x)) {
-    stop(name, " must be a single non-missing logical value.", call. = FALSE)
-  }
-}
-
 validate_top <- function(top, n_finite) {
-  if (
-    !is.numeric(top) ||
-      length(top) != 1 ||
-      is.na(top) ||
-      !is.finite(top) ||
-      top < 1 ||
-      top > .Machine$integer.max ||
-      top != trunc(top) ||
-      top > n_finite
-  ) {
+  if (!is_count(top) || top > n_finite) {
     stop(
       "'top' must be a positive integer no greater than the number of finite values.",
       call. = FALSE

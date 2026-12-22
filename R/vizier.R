@@ -191,9 +191,6 @@ embed_plot <- function(
   pch = 20,
   overlays = NULL
 ) {
-  validate_logical_scalar(equal_axes, "'equal_axes'")
-  validate_logical_scalar(fixed_aspect, "'fixed_aspect'")
-  validate_logical_scalar(pc_axes, "'pc_axes'")
   validate_logical_scalar(show_axes, "'show_axes'")
   validate_cex(cex)
   coord_res <- prepare_coords(

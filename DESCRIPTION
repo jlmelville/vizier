@@ -23,12 +23,11 @@ LinkingTo:
 SystemRequirements: C++17
 Suggests:
     Matrix,
-    ggplot2,
+    ggplot2 (>= 3.4.0),
     htmlwidgets,
     plotly,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
 Encoding: UTF-8
-LazyLoad: yes
 Roxygen: list(markdown = TRUE)
 Config/roxygen2/version: 8.1.1

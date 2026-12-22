@@ -41,15 +41,7 @@ make_continuous_palette <- function(
 }
 
 validate_num_colors <- function(num_colors) {
-  if (
-    !is.numeric(num_colors) ||
-      length(num_colors) != 1 ||
-      is.na(num_colors) ||
-      !is.finite(num_colors) ||
-      num_colors < 1 ||
-      num_colors > .Machine$integer.max ||
-      num_colors != trunc(num_colors)
-  ) {
+  if (!is_count(num_colors)) {
     stop("'num_colors' must be a positive integer.", call. = FALSE)
   }
   invisible(as.integer(num_colors))

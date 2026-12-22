@@ -15,6 +15,9 @@ prepare_coords <- function(
   equal_axes = FALSE,
   fixed_aspect = FALSE
 ) {
+  validate_logical_scalar(equal_axes, "'equal_axes'")
+  validate_logical_scalar(fixed_aspect, "'fixed_aspect'")
+  validate_logical_scalar(pc_axes, "'pc_axes'")
   if (is.list(coords) && !is.data.frame(coords)) {
     coords <- coords[["coords"]]
   }
@@ -61,13 +64,7 @@ prepare_coords <- function(
 }
 
 validate_cex <- function(cex) {
-  if (
-    !is.numeric(cex) ||
-      length(cex) != 1 ||
-      is.na(cex) ||
-      !is.finite(cex) ||
-      cex <= 0
-  ) {
+  if (!is_finite_scalar(cex) || cex <= 0) {
     stop("'cex' must be a finite positive number.", call. = FALSE)
   }
 }
