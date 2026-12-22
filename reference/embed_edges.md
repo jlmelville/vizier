@@ -21,6 +21,7 @@ embed_edges(x, select = "all", k = NULL)
   observations. Examples include a uwot metric block (`fit$nn[[1]]`) and
   a neighbor graph returned by rnndescent. Alternatively, supply a
   square, symmetric numeric sparse Matrix, such as a uwot `fit$fgraph`.
+  Off-diagonal weights must be finite. Diagonal entries are ignored.
 
 - select:
 

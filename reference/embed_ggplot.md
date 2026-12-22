@@ -37,13 +37,13 @@ embed_ggplot(
 
 - coords:
 
-  Matrix of embedded coordinates, with as many rows as observations, and
-  2 columns.
+  Numeric matrix or data frame with two columns and one row per
+  observation, or a list containing it as `coords`.
 
 - x:
 
-  Either a data frame or a column that can be used to derive a suitable
-  vector of colors. Ignored if `colors` is provided.
+  A numeric, logical, factor or character vector, or a data frame. Omit
+  to color by row. Ignored if `colors` is provided.
 
 - colors:
 
@@ -51,14 +51,15 @@ embed_ggplot(
 
 - color_scheme:
 
-  A color scheme. See Details. Ignored if `colors` is specified.
+  A palette name, function, or color vector as described in
+  [`embed_plot()`](https://jlmelville.github.io/vizier/reference/embed_plot.md).
+  Ignored if `colors` is specified.
 
 - num_colors:
 
-  Number of distinct colors to use in the palette, when `x` is a numeric
-  vector, on the assumption that the palette is continuous (which it
-  probably should be). Ignored if `x` is not a numeric vector. If set to
-  `NULL`, it will be set to `length(x)`.
+  Palette size for a numeric `x`. Use `NULL` for `length(x)`. Base
+  graphics uses these colors directly. Continuous ggplot2 scales and
+  Plotly markers interpolate between them.
 
 - alpha_scale:
 
@@ -77,11 +78,13 @@ embed_ggplot(
 
   If not `NULL`, only this many finite values from a directly supplied
   numeric `x` are displayed. Values are selected in decreasing order
-  with existing row order breaking ties.
+  with existing row order breaking ties. Base graphics frames all rows,
+  while ggplot2 frames the selected rows. Set `xlim` and `ylim` for a
+  common view.
 
 - cex:
 
-  Size passed to the ggplot2 point or text layer.
+  Point size, or a multiplier of the default 3.87 mm text size.
 
 - title:
 
@@ -125,9 +128,9 @@ embed_ggplot(
 
 - NA_color:
 
-  Color to use for `NA` values, which can arise if using a factor column
-  for `x` (or if any item in `colors` is `NA`). By default, these points
-  won't be displayed.
+  Single color to use for `NA` values, which can arise if using a factor
+  column for `x` (or if any item in `colors` is `NA`). By default, these
+  points won't be displayed.
 
 - rev:
 
@@ -155,8 +158,8 @@ embed_ggplot(
   Integer-valued `from` and `to` columns index the original coordinate
   rows. Draw one subdued straight segment per distinct pair behind the
   points or text. Self-loops are omitted. Where `top` is available, both
-  endpoints must be selected. For bundled paths, supply a Hammer
-  specification or the reusable result of
+  endpoints must be selected. For bundled paths, supply the reusable
+  result of
   [`prepare_overlay()`](https://jlmelville.github.io/vizier/reference/prepare_overlay.md).
 
 ## Value

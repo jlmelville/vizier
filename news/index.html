@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">vizier</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.7.0</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -36,9 +36,25 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/jlmelville/vizier/blob/v0.7.0/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/jlmelville/vizier/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.8.0" id="vizier-080">vizier 0.8.0<a class="anchor" aria-label="anchor" href="#vizier-080"></a></h2>
+<ul><li><p><strong>Breaking change for graph overlays.</strong> Replace <code>prepare_overlay(xy, list(edges = edges, route = "hammer"))</code> and inline Hammer lists with <code>h &lt;- prepare_overlay(xy, edges)</code> and <code>overlays = h</code>. Use <code>restyle_overlay(h, alpha = "weight", alpha_bins = 4L)</code> to change opacity without routing again. Print <code>h</code> to see its settings. In Plotly, replace <code>overlays = list(edges = edges, mode = "incident")</code> with <code>overlays = edges, overlay_mode = "incident"</code>.</p></li>
+<li><p>Plotly preserves category colors when labels contain newlines. Set <code>NA_color</code> to show missing values or <code>show_axes = FALSE</code> to hide the axes.</p></li>
+<li><p><code>cex</code> now scales text in ggplot2 and Plotly. The defaults are 3.87 mm and 12 pixels respectively. ggplot2 hides missing points quietly and leaves the legend title blank. Set one with <code>ggplot2::labs(colour = "Species")</code>.</p></li>
+<li><p>Numeric scales now sample the full range of longer fixed palettes. For the first colors of a discrete paletteer palette, append <code>::d</code> to its name.</p></li>
+<li><p>The default categorical and row colors move pale grey to the end. Set <code>color_scheme = "Polychrome 36"</code> to reproduce the previous order.</p></li>
+<li><p>Logical vectors map to two categories. Unsupported vectors raise an error. A data frame without a suitable color column warns before coloring by row.</p></li>
+<li><p>Numeric strings such as <code>"1"</code> and <code>"9"</code> are category labels. A named palette on a direct factor or character vector also maps labels that are color names. Data-frame inference skips empty factors and unique identifiers, and <code>verbose = TRUE</code> reports the column choice. Empty labels count as missing.</p></li>
+<li><p>Literal factor colors now keep their transparency and missing-color replacements. Plotly respects R color names and embedded alpha, hides marks with missing colors (including values outside unclipped limits), and draws edges under decimal-comma settings.</p></li>
+<li><p>Palette functions must return the requested number of colors. Sparse graphs must have finite off-diagonal weights.</p></li>
+<li><p>Hammer keeps a single edge straight and coincident endpoints fixed. To reduce detours on short edges, each sample can move at most a quarter of the endpoint distance from its straight-line position. Prepare saved overlays again to get the new paths. Drawing prepared overlays and selecting ranks use less memory.</p></li>
+<li><p>Hammer edge bundling now runs in vizier, uses less memory and no longer requires igraph or edgebundle. Building vizier from source requires a C++17 compiler.</p></li>
+<li><p>To prepare graphs in parallel, add <code>n_threads = 4L</code> to <code><a href="../reference/prepare_overlay.html">prepare_overlay()</a></code>. On large graphs, workers pick up more paths as they finish. Thread counts produce the same paths. On graphs with at least 20,000 edges, caching the gradient coefficients can introduce rounding differences from earlier versions.</p></li>
+<li><p>Hammer overlays now default to <code>quality = "auto"</code>. On graphs with at least 20,000 distinct edges, paths can share the first eight rounds if each representative covers at least three edges on average. Set <code>quality = "full"</code> to route each edge individually throughout. Preparation now reuses each representative’s bend and skips sorting edges already in sparse matrix order.</p></li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.7.0" id="vizier-070">vizier 0.7.0<a class="anchor" aria-label="anchor" href="#vizier-070"></a></h2>
 <ul><li>Draw graph edges behind the points in <code><a href="../reference/embed_plot.html">embed_plot()</a></code>, <code><a href="../reference/embed_ggplot.html">embed_ggplot()</a></code>, or <code><a href="../reference/embed_plotly.html">embed_plotly()</a></code>. Use <code><a href="../reference/embed_edges.html">embed_edges()</a></code> to get an edge table from ranked neighbors or a fitted sparse graph, then pass the table to <code>overlays</code>.</li>

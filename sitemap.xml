@@ -1,5 +1,6 @@
 <urlset xmlns = 'http://www.sitemaps.org/schemas/sitemap/0.9'>
 <url><loc>https://jlmelville.github.io/vizier/404.html</loc></url>
+<url><loc>https://jlmelville.github.io/vizier/LICENSE.html</loc></url>
 <url><loc>https://jlmelville.github.io/vizier/articles/color-schemes.html</loc></url>
 <url><loc>https://jlmelville.github.io/vizier/articles/getting-started.html</loc></url>
 <url><loc>https://jlmelville.github.io/vizier/articles/graph-overlays.html</loc></url>
@@ -14,5 +15,6 @@
 <url><loc>https://jlmelville.github.io/vizier/reference/index.html</loc></url>
 <url><loc>https://jlmelville.github.io/vizier/reference/prepare_overlay.html</loc></url>
 <url><loc>https://jlmelville.github.io/vizier/reference/turbo.html</loc></url>
+<url><loc>https://jlmelville.github.io/vizier/reference/vizier-package.html</loc></url>
 </urlset>
 
