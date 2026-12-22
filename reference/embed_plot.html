@@ -72,7 +72,8 @@ color.</p>
 <span>  verbose <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  fixed_aspect <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  pch <span class="op">=</span> <span class="fl">20</span>,</span>
-<span>  overlays <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  overlays <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  legend <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -211,6 +212,14 @@ points or text. Self-loops are omitted. Where <code>top</code> is available, bot
 endpoints must be selected. For bundled paths, supply the
 reusable result of <code><a href="prepare_overlay.html">prepare_overlay()</a></code>.</p></dd>
 
+
+<dt id="arg-legend">legend<a class="anchor" aria-label="anchor" href="#arg-legend"></a></dt>
+<dd><p>Position of a categorical color legend, e.g. <code>"topright"</code>.
+Use a full position name from <code><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">graphics::legend()</a></code>. The default (<code>NULL</code>)
+leaves the legend off. Swatches show the observed categories in palette
+order for both points and text. Missing labels, unused levels, numeric
+scales, literal colors and colors assigned by row have no legend entries.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -283,7 +292,7 @@ to the <code>colors</code> argument, e.g. <code>colors = "blue"</code>.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Pass in data frame and it will use the last (in this case, only) factor</span></span></span>
 <span class="r-in"><span><span class="co"># column it finds</span></span></span>
-<span class="r-in"><span><span class="fu">embed_plot</span><span class="op">(</span><span class="va">pca_iris</span><span class="op">$</span><span class="va">x</span>, <span class="va">iris</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">embed_plot</span><span class="op">(</span><span class="va">pca_iris</span><span class="op">$</span><span class="va">x</span>, <span class="va">iris</span>, legend <span class="op">=</span> <span class="st">"topright"</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="embed_plot-3.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Use the "Dark2" RColorBrewer scheme</span></span></span>

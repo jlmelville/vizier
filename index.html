@@ -104,7 +104,8 @@
 <div class="float">
 <img src="reference/figures/embed_ex.png" title="embed_plot(pca_iris$x, iris)" alt="Default embed plot result"><div class="figcaption">Default embed plot result</div>
 </div>
-<p>To add a legend, install <code>ggplot2</code> with <code>install.packages("ggplot2")</code>. You can give the legend a title with <code>labs()</code> just as you would in any ggplot.</p>
+<p>For a species legend in the upper right, use <code>embed_plot(pca_iris$x, iris, legend = "topright")</code>.</p>
+<p>If you’d like a ggplot object, install ggplot2 with <code>install.packages("ggplot2")</code>. You can give the legend a title with <code>labs()</code>.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/embed_ggplot.html">embed_ggplot</a></span><span class="op">(</span><span class="va">pca_iris</span><span class="op">$</span><span class="va">x</span>, <span class="va">iris</span>, cex <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="op">+</span> <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>color <span class="op">=</span> <span class="st">"Species"</span><span class="op">)</span></span></code></pre></div>
 <div class="float">

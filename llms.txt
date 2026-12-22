@@ -71,9 +71,12 @@ result](reference/figures/embed_ex.png "embed_plot(pca_iris$x, iris)")
 
 Default embed plot result
 
-To add a legend, install `ggplot2` with `install.packages("ggplot2")`.
-You can give the legend a title with `labs()` just as you would in any
-ggplot.
+For a species legend in the upper right, use
+`embed_plot(pca_iris$x, iris, legend = "topright")`.
+
+If you’d like a ggplot object, install ggplot2 with
+`install.packages("ggplot2")`. You can give the legend a title with
+`labs()`.
 
 ``` r
 

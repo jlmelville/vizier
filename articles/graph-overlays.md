@@ -113,9 +113,18 @@ count_bridges <- function(e) {
 counts <- vapply(views, count_bridges, integer(1))
 ```
 
+All three maps use the same species colors, so we only need a legend on
+the first one.
+
 ``` r
 
-par(mfrow = c(1, 3), mar = c(1, 1, 3, 1), lwd = 1.25)
+par(
+  mfrow = c(1, 3),
+  mar = c(1, 1, 3, 1),
+  lwd = 1.25,
+  cex = 0.95,
+  cex.main = 1.1
+)
 for (name in names(views)) {
   embed_plot(
     xy,
@@ -123,6 +132,7 @@ for (name in names(views)) {
     overlays = views[[name]],
     cex = 0.8,
     color_scheme = palette,
+    legend = if (name == "Nearest") "topleft",
     fixed_aspect = TRUE,
     show_axes = FALSE,
     title = sprintf("%s\n%d cross-species pairs", name, counts[[name]])
@@ -130,8 +140,9 @@ for (name in names(views)) {
 }
 ```
 
-![Three iris maps show the nearest choice, the furthest retained choice,
-and every fitted edge.](graph-overlays_files/figure-html/compare-1.svg)
+![Three iris maps share a species legend and compare the nearest
+neighbor, the furthest retained neighbor and every fitted
+edge.](graph-overlays_files/figure-html/compare-1.svg)
 
 Keeping the nearest neighbor gives 5 distinct cross-species pairs.
 Keeping the furthest gives 11. Either way, we miss plenty of connections

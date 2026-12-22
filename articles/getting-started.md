@@ -43,9 +43,10 @@ warning.
 Use a factor for cluster labels such as `1` and `9`. A numeric vector
 uses a continuous scale. A logical vector uses the first two colors for
 `FALSE` and `TRUE`. When every label is itself a color name, supply a
-named `color_scheme` to map the labels to different colors. For iris, we
-can supply a palette function and add a title and subtitle in the same
-call.
+named `color_scheme` to map the labels to different colors.
+
+Which species is which? Add `legend = "topright"` to put a legend in the
+upper right corner. If you change the palette, the legend follows along.
 
 ``` r
 
@@ -53,13 +54,19 @@ embed_plot(
   pca_iris$x,
   iris$Species,
   color_scheme = grDevices::rainbow,
+  legend = "topright",
   title = "iris PCA",
   sub = "rainbow color scheme"
 )
 ```
 
-![Iris species shown with red, green, and blue points beneath a title
-and subtitle](getting-started_files/figure-html/iris-title-1.svg)
+![The legend identifies setosa in red on the left and the overlapping
+versicolor and virginica groups in green and blue on the
+right.](getting-started_files/figure-html/iris-title-1.svg)
+
+Choose a spot clear of the points using a position name from
+[`graphics::legend()`](https://rdrr.io/r/graphics/legend.html),
+e.g. `"bottomleft"`. Leave out `legend` to omit it.
 
 For a crowded plot, reduce opacity with `alpha_scale`:
 

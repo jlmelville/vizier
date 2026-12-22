@@ -41,20 +41,38 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.8.0" id="vizier-080">vizier 0.8.0<a class="anchor" aria-label="anchor" href="#vizier-080"></a></h2>
-<ul><li><p><strong>Breaking change for graph overlays.</strong> Replace <code>prepare_overlay(xy, list(edges = edges, route = "hammer"))</code> and inline Hammer lists with <code>h &lt;- prepare_overlay(xy, edges)</code> and <code>overlays = h</code>. Use <code>restyle_overlay(h, alpha = "weight", alpha_bins = 4L)</code> to change opacity without routing again. Print <code>h</code> to see its settings. In Plotly, replace <code>overlays = list(edges = edges, mode = "incident")</code> with <code>overlays = edges, overlay_mode = "incident"</code>.</p></li>
-<li><p>Plotly preserves category colors when labels contain newlines. Set <code>NA_color</code> to show missing values or <code>show_axes = FALSE</code> to hide the axes.</p></li>
-<li><p><code>cex</code> now scales text in ggplot2 and Plotly. The defaults are 3.87 mm and 12 pixels respectively. ggplot2 hides missing points quietly and leaves the legend title blank. Set one with <code>ggplot2::labs(colour = "Species")</code>.</p></li>
-<li><p>Numeric scales now sample the full range of longer fixed palettes. For the first colors of a discrete paletteer palette, append <code>::d</code> to its name.</p></li>
-<li><p>The default categorical and row colors move pale grey to the end. Set <code>color_scheme = "Polychrome 36"</code> to reproduce the previous order.</p></li>
-<li><p>Logical vectors map to two categories. Unsupported vectors raise an error. A data frame without a suitable color column warns before coloring by row.</p></li>
-<li><p>Numeric strings such as <code>"1"</code> and <code>"9"</code> are category labels. A named palette on a direct factor or character vector also maps labels that are color names. Data-frame inference skips empty factors and unique identifiers, and <code>verbose = TRUE</code> reports the column choice. Empty labels count as missing.</p></li>
-<li><p>Literal factor colors now keep their transparency and missing-color replacements. Plotly respects R color names and embedded alpha, hides marks with missing colors (including values outside unclipped limits), and draws edges under decimal-comma settings.</p></li>
-<li><p>Palette functions must return the requested number of colors. Sparse graphs must have finite off-diagonal weights.</p></li>
-<li><p>Hammer keeps a single edge straight and coincident endpoints fixed. To reduce detours on short edges, each sample can move at most a quarter of the endpoint distance from its straight-line position. Prepare saved overlays again to get the new paths. Drawing prepared overlays and selecting ranks use less memory.</p></li>
-<li><p>Hammer edge bundling now runs in vizier, uses less memory and no longer requires igraph or edgebundle. Building vizier from source requires a C++17 compiler.</p></li>
-<li><p>To prepare graphs in parallel, add <code>n_threads = 4L</code> to <code><a href="../reference/prepare_overlay.html">prepare_overlay()</a></code>. On large graphs, workers pick up more paths as they finish. Thread counts produce the same paths. On graphs with at least 20,000 edges, caching the gradient coefficients can introduce rounding differences from earlier versions.</p></li>
-<li><p>Hammer overlays now default to <code>quality = "auto"</code>. On graphs with at least 20,000 distinct edges, paths can share the first eight rounds if each representative covers at least three edges on average. Set <code>quality = "full"</code> to route each edge individually throughout. Preparation now reuses each representative’s bend and skips sorting edges already in sparse matrix order.</p></li>
+<div class="section level3">
+<h3 id="graph-overlays-0-8-0">Graph overlays<a class="anchor" aria-label="anchor" href="#graph-overlays-0-8-0"></a></h3>
+<ul><li>
+<strong>Breaking change.</strong> Replace <code>prepare_overlay(xy, list(edges = edges, route = "hammer"))</code> with <code>h &lt;- prepare_overlay(xy, edges)</code>. Use <code>overlays = h</code> in place of an inline list. In <code><a href="../reference/embed_plotly.html">embed_plotly()</a></code>, replace <code>overlays = list(edges = edges, mode = "incident")</code> with <code>overlays = edges, overlay_mode = "incident"</code>.</li>
+<li>Print <code>h</code> to see its settings. If <code>edges</code> has a <code>weight</code> column, <code>restyle_overlay(h, alpha = "weight", alpha_bins = 4L)</code> returns a copy with four opacity levels and the same paths.</li>
+<li>Hammer bundling uses less memory and no longer needs igraph or edgebundle. Building vizier from source requires a C++17 compiler.</li>
+<li>
+<code><a href="../reference/prepare_overlay.html">prepare_overlay()</a></code> can run in parallel (e.g. <code>n_threads = 4L</code>) without changing the paths. With at least 20,000 distinct edges, the default <code>quality = "auto"</code> can group edges. Use <code>quality = "full"</code> to route each edge individually.</li>
+<li>Hammer limits detours on short edges and keeps a lone edge straight. Large graphs may also show rounding differences. Run <code><a href="../reference/prepare_overlay.html">prepare_overlay()</a></code> again to update saved paths.</li>
+<li>Sparse graphs require finite off-diagonal weights.</li>
 </ul></div>
+<div class="section level3">
+<h3 id="colors-0-8-0">Colors<a class="anchor" aria-label="anchor" href="#colors-0-8-0"></a></h3>
+<ul><li>Numeric scales now sample the full range of longer fixed palettes. Append <code>::d</code> to a discrete paletteer name to take the first colors as before.</li>
+<li>Pale grey now comes last in the default palette for categories and rows. Use <code>color_scheme = "Polychrome 36"</code> for the original order.</li>
+<li>Logical vectors and numeric strings like <code>"1"</code> are categorical. Empty labels count as missing. To use color names as labels, supply the vector directly with a named <code>color_scheme</code>.</li>
+<li>Factors of literal colors now respect transparency and <code>NA_color</code>.</li>
+<li>For data frames, vizier skips empty factors and unique character identifiers. <code>verbose = TRUE</code> reports the chosen column. If none qualifies, vizier warns and colors by row.</li>
+<li>Unsupported <code>x</code> vectors and palette functions that return the wrong number of colors now give an error.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="plotting-0-8-0">Plotting<a class="anchor" aria-label="anchor" href="#plotting-0-8-0"></a></h3>
+<ul><li>In <code><a href="../reference/embed_plot.html">embed_plot()</a></code>, set <code>legend = "topright"</code> to label the category colors. The legend is off by default.</li>
+<li>
+<code>cex</code> now scales the default text size in ggplot2 (3.87 mm) and Plotly (12 pixels).</li>
+<li>
+<code><a href="../reference/embed_ggplot.html">embed_ggplot()</a></code> requires ggplot2 3.4.0 or later. The legend title is blank by default. Missing colors no longer cause warnings.</li>
+<li>
+<code><a href="../reference/embed_plotly.html">embed_plotly()</a></code> now accepts <code>show_axes = FALSE</code> to hide the axes and <code>NA_color</code> to show points or labels with missing colors. Values outside <code>limits</code> stay hidden when <code>clip_limit_values = FALSE</code>.</li>
+<li>Plotly now handles R color names, transparency, newlines in category labels and edge colors on systems that use a decimal comma.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.7.0" id="vizier-070">vizier 0.7.0<a class="anchor" aria-label="anchor" href="#vizier-070"></a></h2>
 <ul><li>Draw graph edges behind the points in <code><a href="../reference/embed_plot.html">embed_plot()</a></code>, <code><a href="../reference/embed_ggplot.html">embed_ggplot()</a></code>, or <code><a href="../reference/embed_plotly.html">embed_plotly()</a></code>. Use <code><a href="../reference/embed_edges.html">embed_edges()</a></code> to get an edge table from ranked neighbors or a fitted sparse graph, then pass the table to <code>overlays</code>.</li>

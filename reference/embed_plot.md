@@ -29,7 +29,8 @@ embed_plot(
   verbose = FALSE,
   fixed_aspect = FALSE,
   pch = 20,
-  overlays = NULL
+  overlays = NULL,
+  legend = NULL
 )
 ```
 
@@ -169,6 +170,16 @@ embed_plot(
   result of
   [`prepare_overlay()`](https://jlmelville.github.io/vizier/reference/prepare_overlay.md).
 
+- legend:
+
+  Position of a categorical color legend, e.g. `"topright"`. Use a full
+  position name from
+  [`graphics::legend()`](https://rdrr.io/r/graphics/legend.html). The
+  default (`NULL`) leaves the legend off. Swatches show the observed
+  categories in palette order for both points and text. Missing labels,
+  unused levels, numeric scales, literal colors and colors assigned by
+  row have no legend entries.
+
 ## Value
 
 Draws the plot and returns `NULL` invisibly.
@@ -258,7 +269,7 @@ embed_plot(pca_iris$x, iris$Species, color_scheme = topo.colors)
 
 # Pass in data frame and it will use the last (in this case, only) factor
 # column it finds
-embed_plot(pca_iris$x, iris)
+embed_plot(pca_iris$x, iris, legend = "topright")
 
 
 # Use the "Dark2" RColorBrewer scheme
