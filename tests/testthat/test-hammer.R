@@ -157,13 +157,15 @@ test_that("empty graphs and saved preparations have usable defaults", {
   weighted <- prepare_overlay(xy, empty, alpha = "weight", quality = "full")
   expect_output(print(weighted), "full.*weight.*continuous")
   h <- prepare_overlay(xy, hammer_fixture()$edges)
-  old <- h[c("coords", "pc_axes", "edges", "quality", "paths")]
+  # Version 0.7.0 saved the route but did not record a quality setting.
+  old <- h[c("coords", "pc_axes", "edges", "paths")]
   old$route <- "hammer"
   class(old) <- "vizier_overlay"
+  expect_output(print(old), "Quality: not recorded")
   local_mocked_bindings(lines = function(...) NULL, .package = "graphics")
   expect_silent(base_plot_args(xy, overlays = old))
   binned <- restyle_overlay(old, alpha = "weight", alpha_bins = 3L)
-  expect_output(print(binned), "edges: 5.*3 levels")
+  expect_output(print(binned), "edges: 5.*Quality: not recorded.*3 levels")
   expect_identical(binned$paths, h$paths)
 })
 

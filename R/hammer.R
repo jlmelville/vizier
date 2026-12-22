@@ -199,8 +199,9 @@ checked_overlay <- function(overlay) {
 #' @export
 print.vizier_overlay <- function(x, ...) {
   overlay <- checked_overlay(x)
+  quality <- overlay$quality
   cat("Hammer overlay\nRetained edges:", nrow(overlay$edges), "\n")
-  cat("Quality:", overlay$quality, "\n")
+  cat("Quality:", if (is.null(quality)) "not recorded" else quality, "\n")
   if (identical(overlay$alpha, "weight")) {
     bins <- overlay[["alpha_bins"]]
     cat(
