@@ -12,16 +12,21 @@
 #' @details
 #' See [embed_plot()] for color selection and palette options. Numeric markers
 #' use an interpolated scale and an optional colorbar. Numeric text uses the
-#' palette colors directly without a colorbar. Missing colors hide points and
-#' labels while retaining the coordinate extent and graph edges.
+#' palette colors directly without a colorbar. By default, missing colors hide
+#' points and labels while retaining the coordinate extent and graph edges.
+#' Use `NA_color` to display those points or labels in a replacement color.
+#'
+#' To try WebGL for a large scatter plot, pass the widget to
+#' `plotly::toWebGL()`. For example, `plotly::toWebGL(embed_plotly(xy, x))`
+#' converts the marker traces. This requires browser support for WebGL.
 #'
 #' @inheritParams embed_plot
 #' @param clip_limit_values If `TRUE` (the default) and `limits` is provided,
 #'   then any value that lies outside the `limits` is clipped to the limiting
 #'   values. If `tooltip = NULL` then the original values will be preserved in
 #'   the tooltip. If `clip_limit_values = FALSE`, then values outside the
-#'   `limits` will be hidden.
-#' @param cex Size of the points. Ignored if `text` is provided.
+#'   `limits` will be hidden even when `NA_color` is set.
+#' @param cex Size multiplier for points (6 pixels) or text (12 pixels).
 #' @param text Vector of label text to display instead of a point, including for
 #'   numeric color scales. If the labels are long or the data set is large, this
 #'   is unlikely to be very legible, but is occasionally useful.
@@ -106,7 +111,9 @@ embed_plotly <- function(
   rev = FALSE,
   verbose = FALSE,
   fixed_aspect = FALSE,
-  overlays = NULL
+  overlays = NULL,
+  show_axes = TRUE,
+  NA_color = NULL
 ) {
   if (!requireNamespace("plotly", quietly = TRUE)) {
     stop(
@@ -115,6 +122,7 @@ embed_plotly <- function(
     )
   }
 
+  validate_logical_scalar(show_axes, "'show_axes'")
   validate_logical_scalar(show_legend, "'show_legend'")
   validate_logical_scalar(equal_axes, "'equal_axes'")
   validate_logical_scalar(fixed_aspect, "'fixed_aspect'")
@@ -144,6 +152,7 @@ embed_plotly <- function(
     num_colors = num_colors,
     limits = limits,
     alpha_scale = alpha_scale,
+    NA_color = NA_color,
     rev = rev,
     verbose = verbose,
     clip_limit_values = clip_limit_values,
@@ -179,15 +188,18 @@ embed_plotly <- function(
   }
   rows <- which(!is.na(values))
   layout_show_legend <- discrete && show_legend && length(rows) > 0L
-  if (!length(rows)) {
-    p <- plotly::plot_ly(
-      x = range(coords[, 1]),
-      y = range(coords[, 2]),
-      type = "scatter",
-      mode = "none",
-      hoverinfo = "skip"
-    )
-  } else {
+  # A separate trace can show missing values without adding a category
+  # or putting a literal color on the numeric scale. Clipped-out rows stay hidden.
+  replaced <- integer()
+  if (!is.null(NA_color) && !is.na(NA_color)) {
+    if (discrete) {
+      replaced <- which(is.na(values))
+    } else if (continuous) {
+      replaced <- which(!is.finite(color_res$labels))
+    }
+  }
+
+  marks <- function(rows, replacement = FALSE) {
     hover <- plotly_hover_text(
       n = length(rows),
       row_ids = rows,
@@ -198,7 +210,9 @@ embed_plotly <- function(
     marker <- textfont <- NULL
     if (is.null(text)) {
       marker <- list(size = cex * 6, opacity = alpha_scale)
-      if (continuous) {
+      if (replacement) {
+        marker$color <- plotly_colors(NA_color)
+      } else if (continuous) {
         # A single surviving numeric value must still serialize as an array.
         marker$color <- I(values[rows])
         marker$colorscale <- plotly_colorscale(color_res$palette)
@@ -211,15 +225,20 @@ embed_plotly <- function(
       } else if (!discrete) {
         marker$color <- plotly_colors(values[rows])
       }
-    } else if (!discrete) {
-      textfont <- list(color = plotly_colors(color_res$colors[rows]))
+    } else {
+      textfont <- list(size = 12 * cex)
+      if (replacement) {
+        textfont$color <- plotly_colors(NA_color)
+      } else if (!discrete) {
+        textfont$color <- plotly_colors(color_res$colors[rows])
+      }
     }
     p <- plotly::plot_ly(
       x = coords[rows, 1],
       y = coords[rows, 2],
       type = "scatter",
       mode = if (is.null(text)) "markers" else "text",
-      split = if (discrete) values[rows] else NULL,
+      split = if (discrete && !replacement) values[rows] else NULL,
       text = if (is.null(text)) hover else text[rows],
       hovertext = hover,
       hoverinfo = "text",
@@ -230,6 +249,18 @@ embed_plotly <- function(
     if (incident) {
       p$x$attrs[[1L]]$customdata <- rows
     }
+    p
+  }
+  if (length(rows)) {
+    p <- marks(rows)
+  } else {
+    p <- plotly::plot_ly(
+      x = range(coords[, 1]),
+      y = range(coords[, 2]),
+      type = "scatter",
+      mode = "none",
+      hoverinfo = "skip"
+    )
   }
   p <-
     plotly::layout(
@@ -237,6 +268,7 @@ embed_plotly <- function(
       title = title,
       xaxis = list(
         title = "X",
+        visible = show_axes,
         zeroline = FALSE,
         showline = TRUE,
         showgrid = FALSE,
@@ -246,6 +278,7 @@ embed_plotly <- function(
       ),
       yaxis = list(
         title = "Y",
+        visible = show_axes,
         zeroline = FALSE,
         showline = TRUE,
         showgrid = FALSE,
@@ -258,21 +291,24 @@ embed_plotly <- function(
   }
   p <- plotly::plotly_build(p)
   if (discrete) {
-    # Plotly's discrete color mapping discards embedded alpha. Split first,
-    # then assign a scalar per trace so singleton groups stay aligned too.
+    # Split follows observed factor levels. Plotly rewrites newlines in
+    # trace names, so two different groups can have the same display name.
     palette <- plotly_colors(color_res$palette)
-    names(palette) <- names(color_res$palette)
-    p$x$data <- lapply(p$x$data, function(trace) {
-      color <- palette[[trace$name]]
+    for (i in seq_along(palette)) {
       if (is.null(text)) {
-        trace$marker$color <- color
+        p$x$data[[i]]$marker$color <- palette[[i]]
       } else {
-        trace$textfont$color <- color
+        p$x$data[[i]]$textfont$color <- palette[[i]]
       }
-      trace
-    })
+    }
   }
-  if (length(rows) > 0L && length(rows) < n) {
+  if (length(replaced)) {
+    missing_plot <- marks(replaced, replacement = TRUE)
+    extra <- plotly::plotly_build(missing_plot)$x$data[[1L]]
+    extra$showlegend <- FALSE
+    p$x$data[[length(p$x$data) + 1L]] <- extra
+  }
+  if (length(rows) > 0L && length(rows) + length(replaced) < n) {
     p$x$data[[length(p$x$data) + 1L]] <- list(
       type = "scatter",
       mode = "none",

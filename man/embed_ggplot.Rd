@@ -60,7 +60,7 @@ with existing row order breaking ties. Base graphics frames all rows,
 while ggplot2 frames the selected rows. Set \code{xlim} and \code{ylim} for a
 common view.}
 
-\item{cex}{Size passed to the ggplot2 point or text layer.}
+\item{cex}{Point size, or a multiplier of the default 3.87 mm text size.}
 
 \item{title}{Title for the plot.}
 

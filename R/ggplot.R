@@ -5,7 +5,7 @@
 #' ggplot layers.
 #'
 #' @inheritParams embed_plot
-#' @param cex Size passed to the ggplot2 point or text layer.
+#' @param cex Point size, or a multiplier of the default 3.87 mm text size.
 #' @return A ggplot object.
 #' @details
 #' This is a small ggplot2 renderer for the same resolved coordinates and color
@@ -156,12 +156,13 @@ embed_ggplot <- function(
       )
   }
   if (is.null(text)) {
-    p <- p + ggplot2::geom_point(size = cex)
+    p <- p + ggplot2::geom_point(size = cex, na.rm = TRUE)
   } else {
     p <- p +
       ggplot2::geom_text(
         ggplot2::aes(label = .data[["label"]]),
-        size = cex
+        size = 3.87 * cex,
+        na.rm = TRUE
       )
   }
   p <- p +
@@ -169,6 +170,7 @@ embed_ggplot <- function(
     ggplot2::labs(
       title = title,
       subtitle = sub,
+      colour = NULL,
       x = if (show_axes) "X" else NULL,
       y = if (show_axes) "Y" else NULL
     )

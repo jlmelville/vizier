@@ -201,3 +201,29 @@ test_that("embed_ggplot retains only selected numeric rows", {
 
   expect_equal(built$data[[1]]$x, c(2, 3))
 })
+
+test_that("ggplot hides missing marks quietly and leaves guide titles to callers", {
+  skip_if_not_installed("ggplot2")
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  for (x in list(c("a", NA, "b"), c(1, NA, 3), c("red", NA, "green"))) {
+    p <- embed_ggplot(cbind(1:3, 3:1), x)
+    expect_no_warning(ggplot2::ggplotGrob(p))
+    expect_null(ggplot2::ggplot_build(p)$plot$labels$colour)
+    titled <- p + ggplot2::labs(colour = "Species")
+    expect_equal(ggplot2::ggplot_build(titled)$plot$labels$colour, "Species")
+    for (scale in c(0.5, 1, 2)) {
+      labels <- embed_ggplot(
+        cbind(1:3, 3:1),
+        x,
+        text = letters[1:3],
+        cex = scale
+      )
+      expect_no_warning(ggplot2::ggplotGrob(labels))
+      expect_equal(
+        ggplot2::ggplot_build(labels)$data[[1]]$size,
+        rep(3.87 * scale, 3)
+      )
+    }
+  }
+})

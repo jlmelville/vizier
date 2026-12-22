@@ -511,3 +511,99 @@ test_that("Plotly strokes use CSS decimal points independently of OutDec", {
   )
   expect_identical(getOption("OutDec"), ",")
 })
+
+test_that("displayed Plotly names never determine group colors", {
+  skip_if_not_installed("plotly")
+  xy <- cbind(1:4, 4:1)
+  groups <- c("a\nb", "a<br />b", NA, "a\nb")
+  colors <- c("a\nb" = "#DD000060", "a<br />b" = "#0000DD90")
+  for (label in list(NULL, letters[1:4])) {
+    for (other in c("c", "a<br />b")) {
+      groups[2] <- other
+      names(colors)[2] <- other
+      f <- factor(groups, levels = c(other, "unused", "a\nb"))
+      p <- embed_plotly(
+        xy,
+        f,
+        text = label,
+        color_scheme = colors,
+        overlays = list(edges = data.frame(from = 1, to = 2), mode = "incident")
+      )
+      for (trace in p$x$data[2:3]) {
+        rows <- as.integer(trace$customdata)
+        expect_true(length(rows) > 0)
+        actual <- if (is.null(label)) {
+          trace$marker$color
+        } else {
+          trace$textfont$color
+        }
+        expect_identical(actual, colors[[groups[rows[1]]]])
+        expect_identical(rows, which(groups == groups[rows[1]]))
+      }
+    }
+  }
+})
+
+test_that("missing Plotly colors can be shown without changing the scale or graph", {
+  skip_if_not_installed("plotly")
+  xy <- cbind(1:4, 4:1)
+  edges <- data.frame(from = 1:3, to = 2:4)
+  for (label in list(NULL, letters[1:4])) {
+    for (x in list(c(1, NA, 3, 4), c("a", NA, "b", "a"))) {
+      p <- embed_plotly(
+        xy,
+        x,
+        text = label,
+        cex = 2,
+        show_axes = FALSE,
+        fixed_aspect = TRUE,
+        NA_color = "green",
+        limits = c(1, 3),
+        clip_limit_values = FALSE,
+        overlays = list(edges = edges, mode = "incident")
+      )
+      expect_false(p$x$layout$xaxis$visible)
+      expect_false(p$x$layout$yaxis$visible)
+      expect_equal(p$x$layout$xaxis$scaleanchor, "y")
+      traces <- p$x$data[-1]
+      ids <- as.integer(unlist(lapply(traces, `[[`, "customdata")))
+      expect_identical(sort(ids), if (is.numeric(x)) 1:3 else 1:4)
+      replacement <- Filter(
+        function(t) identical(as.integer(t$customdata), 2L),
+        traces
+      )[[1]]
+      expect_false(replacement$showlegend)
+      expect_match(as.character(replacement$hovertext), "^2: ")
+      if (is.null(label)) {
+        expect_equal(as.character(replacement$marker$color), "#00FF00")
+        if (is.numeric(x)) expect_true(traces[[1]]$marker$showscale)
+      } else {
+        expect_equal(as.character(replacement$textfont$color), "#00FF00")
+        expect_equal(replacement$textfont$size, 24)
+      }
+    }
+  }
+  for (x in list(
+    rep(NA_real_, 4),
+    rep(NA_character_, 4),
+    c("red", NA, "blue", "red")
+  )) {
+    p <- plotly::plotly_build(embed_plotly(xy, x, NA_color = "black"))
+    expect_false(p$x$layout$showlegend)
+    t <- Filter(function(t) t$mode == "markers", p$x$data)[[1]]
+    expect_equal(as.numeric(t$x), 1:4)
+    expect_false(isTRUE(t$marker$showscale))
+  }
+})
+
+test_that("Plotly text size scales in every color mode", {
+  skip_if_not_installed("plotly")
+  for (x in list(1:2, c("a", "b"), c("red", "green"))) {
+    for (size in c(0.5, 1, 2)) {
+      p <- embed_plotly(cbind(1:2, 2:1), x, text = c("A", "B"), cex = size)
+      for (t in plotly::plotly_build(p)$x$data) {
+        expect_equal(t$textfont$size, 12 * size)
+      }
+    }
+  }
+})

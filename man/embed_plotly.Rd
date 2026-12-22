@@ -25,7 +25,9 @@ embed_plotly(
   rev = FALSE,
   verbose = FALSE,
   fixed_aspect = FALSE,
-  overlays = NULL
+  overlays = NULL,
+  show_axes = TRUE,
+  NA_color = NULL
 )
 }
 \arguments{
@@ -57,13 +59,13 @@ if there is some external absolute scale that should be used. Ignored if
 then any value that lies outside the \code{limits} is clipped to the limiting
 values. If \code{tooltip = NULL} then the original values will be preserved in
 the tooltip. If \code{clip_limit_values = FALSE}, then values outside the
-\code{limits} will be hidden.}
+\code{limits} will be hidden even when \code{NA_color} is set.}
 
 \item{title}{Title for the plot.}
 
 \item{show_legend}{Show a categorical legend or numeric marker colorbar.}
 
-\item{cex}{Size of the points. Ignored if \code{text} is provided.}
+\item{cex}{Size multiplier for points (6 pixels) or text (12 pixels).}
 
 \item{text}{Vector of label text to display instead of a point, including for
 numeric color scales. If the labels are long or the data set is large, this
@@ -111,6 +113,13 @@ standalone widget carries the adjacency index and endpoint coordinates.
 For a bundled overview, supply a Hammer specification or a prepared
 object from \code{\link[=prepare_overlay]{prepare_overlay()}}. Set its \code{alpha_bins} to bound the number
 of edge traces.}
+
+\item{show_axes}{If \code{TRUE}, the axes, axis labels (and frame) are
+displayed.}
+
+\item{NA_color}{Single color to use for \code{NA} values, which can arise if using
+a factor column for \code{x} (or if any item in \code{colors} is \code{NA}). By default,
+these points won't be displayed.}
 }
 \value{
 A Plotly widget.
@@ -128,8 +137,13 @@ More information on plotly is available at its website,
 
 See \code{\link[=embed_plot]{embed_plot()}} for color selection and palette options. Numeric markers
 use an interpolated scale and an optional colorbar. Numeric text uses the
-palette colors directly without a colorbar. Missing colors hide points and
-labels while retaining the coordinate extent and graph edges.
+palette colors directly without a colorbar. By default, missing colors hide
+points and labels while retaining the coordinate extent and graph edges.
+Use \code{NA_color} to display those points or labels in a replacement color.
+
+To try WebGL for a large scatter plot, pass the widget to
+\code{plotly::toWebGL()}. For example, \code{plotly::toWebGL(embed_plotly(xy, x))}
+converts the marker traces. This requires browser support for WebGL.
 }
 \examples{
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}

@@ -1,5 +1,10 @@
 # vizier 0.8.0
 
+- Plotly preserves category colors when labels contain newlines. Set
+  `NA_color` to show missing values or `show_axes = FALSE` to hide the axes.
+- `cex` now scales text in ggplot2 and Plotly. The defaults are 3.87 mm
+  and 12 pixels respectively. ggplot2 hides missing points quietly and leaves
+  the legend title blank. Set one with `ggplot2::labs(colour = "Species")`.
 - Numeric scales now sample the full range of longer fixed palettes. For the
   first colors of a discrete paletteer palette, append `::d` to its name.
 - The default categorical and row colors move pale grey to the end. Set
