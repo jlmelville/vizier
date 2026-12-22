@@ -14,6 +14,7 @@
 #include <stdexcept>
 #include <thread>
 #include <tuple>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -360,62 +361,16 @@ struct EdgeGroups {
   std::vector<Membership> members;
 };
 
-// Each slot stores the cell-pair key and its one-based representative ID.
-// Zero is empty. Unordered pairs of two 16-bit cell IDs fit in 32 bits,
-// as does the number of distinct pairs. IDs follow input order across rehashes.
-class GroupIndex {
-public:
-  GroupIndex() : slots_(16) {}
-
-  std::size_t find_or_insert(std::uint32_t key, std::size_t next_id) {
-    auto pos = position(slots_, key);
-    if (slots_[pos] != 0) {
-      return static_cast<std::uint32_t>(slots_[pos]) - 1;
-    }
-    // Grow on insertion so repeated edges cost no additional slots.
-    if (next_id >= slots_.size() - slots_.size() / 4) {
-      std::vector<std::uint64_t> grown(2 * slots_.size());
-      for (const auto entry : slots_) {
-        if (entry != 0) {
-          grown[position(grown, static_cast<std::uint32_t>(entry >> 32))] =
-              entry;
-        }
-      }
-      slots_.swap(grown);
-      pos = position(slots_, key);
-    }
-    slots_[pos] = (static_cast<std::uint64_t>(key) << 32) | (next_id + 1);
-    return next_id;
-  }
-
-private:
-  static_assert(group_bins <= 256);
-  std::vector<std::uint64_t> slots_;
-
-  static std::size_t position(const std::vector<std::uint64_t> &slots,
-                              std::uint32_t key) {
-    // Mix both endpoint cells before indexing a power-of-two table.
-    auto hash = key ^ (key >> 16);
-    hash *= 0x7feb352dU;
-    hash ^= hash >> 15;
-    const auto mask = slots.size() - 1;
-    auto pos = hash & mask;
-    while (slots[pos] != 0 &&
-           static_cast<std::uint32_t>(slots[pos] >> 32) != key) {
-      pos = (pos + 1) & mask;
-    }
-    return pos;
-  }
-};
-
 inline EdgeGroups group_edges(Layout layout, Edges edges, Extent extent) {
+  // The pair key packs two cell IDs into 32 bits.
+  static_assert(group_bins <= 256);
   auto cell = [](Point p) {
     return static_cast<std::uint32_t>(p.y * group_bins) * group_bins +
            static_cast<std::uint32_t>(p.x * group_bins);
   };
   EdgeGroups groups;
   groups.members.reserve(edges.size);
-  GroupIndex by_pair;
+  std::unordered_map<std::uint32_t, std::size_t> by_pair;
   for (std::size_t e = 0; e < edges.size; ++e) {
     auto ends = normalized_edge(layout, edges, e, extent);
     auto from = cell(ends.from), to = cell(ends.to);
@@ -427,13 +382,15 @@ inline EdgeGroups group_edges(Layout layout, Edges edges, Extent extent) {
       std::swap(ends.from, ends.to);
     }
     const auto key = from * (group_bins * group_bins) + to;
-    const auto id = by_pair.find_or_insert(key, groups.representatives.size());
-    if (id == groups.representatives.size()) {
-      if (id >= edges.size / 3) {
+    const auto [entry, added] =
+        by_pair.try_emplace(key, groups.representatives.size());
+    if (added) {
+      if (by_pair.size() > edges.size / 3) {
         return {};
       }
       groups.representatives.emplace_back();
     }
+    const auto id = entry->second;
     auto &r = groups.representatives[id];
     ++r.count;
     r.ends.from.x += ends.from.x;

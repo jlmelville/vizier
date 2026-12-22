@@ -58,25 +58,6 @@ bool check_gaussian_blur() {
   return true;
 }
 
-bool check_group_index() {
-  vizier::hammer::GroupIndex index;
-  // Include both end keys and force several growths and probe collisions.
-  constexpr std::uint32_t count = 4096;
-  auto key = [](std::uint32_t i) { return i == 0 ? 0U : ~(65537U * (i - 1)); };
-  for (std::uint32_t i = 0; i < count; ++i) {
-    if (index.find_or_insert(key(i), i) != i ||
-        index.find_or_insert(key(i / 2), i + 1) != i / 2) {
-      return false;
-    }
-  }
-  for (std::uint32_t i = count; i > 0; --i) {
-    if (index.find_or_insert(key(i - 1), count) != i - 1) {
-      return false;
-    }
-  }
-  return true;
-}
-
 bool check_grouped_initialization() {
   namespace hammer = vizier::hammer;
   // Two cell pairs, four edges in one and two in the other. The unused
@@ -93,6 +74,12 @@ bool check_grouped_initialization() {
       groups.representatives[1].count != 2 || !groups.members[1].reversed ||
       groups.members[4].reversed || !groups.members[5].reversed) {
     return false;
+  }
+  // IDs follow first appearance, including reversed pairs.
+  for (std::size_t i = 0; i < groups.members.size(); ++i) {
+    if (groups.members[i].group != (i < 4 ? 0U : 1U)) {
+      return false;
+    }
   }
   if (!hammer::group_edges(layout, {from.data(), to.data(), 5}, extent)
            .representatives.empty()) {
@@ -200,8 +187,7 @@ bool check_density_gradient() {
 
 int main() {
   if (!check_gaussian_blur() || !check_density_gradient() ||
-      !check_group_index() || !check_grouped_initialization() ||
-      !check_path_scheduling()) {
+      !check_grouped_initialization() || !check_path_scheduling()) {
     return EXIT_FAILURE;
   }
   namespace hammer = vizier::hammer;
