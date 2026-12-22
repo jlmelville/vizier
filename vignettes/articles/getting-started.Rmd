@@ -11,7 +11,18 @@ by categories or numbers and how to switch to ggplot2 or Plotly.
 Attach Vizier and create two-dimensional coordinates. Here, the coordinates are
 the first two principal components of the numeric columns in `iris`:
 
-```r
+```{r, include=FALSE}
+knitr::opts_chunk$set(
+  fig.width = 7,
+  fig.height = 4.5,
+  fig.align = "center",
+  dev = "svg",
+  fig.ext = "svg",
+  dev.args = list(bg = "white")
+)
+```
+
+```{r setup}
 library(vizier)
 
 pca_iris <- stats::prcomp(iris[, -5], retx = TRUE, rank. = 2)
@@ -19,26 +30,26 @@ pca_iris <- stats::prcomp(iris[, -5], retx = TRUE, rank. = 2)
 
 Pass the coordinates and the `iris` data frame to `embed_plot()`:
 
-```r
+```{r iris, fig.alt="Iris PCA scatterplot. Setosa forms a separate cluster on the left. Versicolor and virginica overlap on the right."}
 embed_plot(pca_iris$x, iris)
 ```
-
-![Iris PCA scatterplot: setosa forms a separate cluster on the left; versicolor and virginica overlap on the right.](img/embed_ex.png "Default categorical colors for the iris PCA")
 
 Vizier finds the factor column `Species` and gives each species a stable
 categorical color. A column of literal colors takes priority over a factor.
 If neither is present, Vizier looks for a character column with at least two
-distinct labels and a repeat, then falls back to one color per row. The last
+distinct labels and a repeat, then warns and uses one color per row. The last
 eligible column of the preferred type wins. Set `verbose = TRUE` to see the choice.
+Omit `x` to color by row without a warning.
 
 ## Choose what color represents
 
 Use a factor for cluster labels such as `1` and `9`. A numeric vector uses a
-continuous scale. When every label is itself a color name, supply a named
+continuous scale. A logical vector uses the first two colors for `FALSE` and
+`TRUE`. When every label is itself a color name, supply a named
 `color_scheme` to map the labels to different colors. For iris, we can supply
 a palette function and add a title and subtitle in the same call.
 
-```r
+```{r iris-title, fig.alt="Iris species shown with red, green, and blue points beneath a title and subtitle"}
 embed_plot(
   pca_iris$x,
   iris$Species,
@@ -48,11 +59,9 @@ embed_plot(
 )
 ```
 
-![Iris species shown with red, green, and blue points beneath a title and subtitle](img/embed_ex_title.png "Categorical colors, title, and subtitle")
-
 For a crowded plot, reduce opacity with `alpha_scale`:
 
-```r
+```{r iris-alpha, fig.alt="Iris PCA scatterplot with translucent red, green, and blue points. Overlapping points appear more saturated."}
 embed_plot(
   pca_iris$x,
   iris$Species,
@@ -61,12 +70,10 @@ embed_plot(
 )
 ```
 
-![Iris PCA scatterplot with translucent red, green, and blue points; overlapping points appear more saturated.](img/embed_ex_alpha.png "Half-opacity points")
-
 If you already have one color for each observation, pass it through `colors`.
 This bypasses category and numeric mapping:
 
-```r
+```{r iris-colors, fig.alt="Iris PCA scatterplot colored by row order. The left cluster is red and the overlapping right clusters transition from orange to yellow."}
 my_iris_colors <- grDevices::colorRampPalette(
   c("red", "yellow")
 )(nrow(iris))
@@ -74,15 +81,13 @@ my_iris_colors <- grDevices::colorRampPalette(
 embed_plot(pca_iris$x, colors = my_iris_colors)
 ```
 
-![Iris PCA scatterplot colored by row order: the left cluster is red and the overlapping right clusters transition from orange to yellow.](img/embed_ex_colors.png "Explicit per-row colors")
-
 A single value such as `colors = "blue"` colors every point blue. Otherwise,
 provide exactly one color per row.
 
 Pass a numeric vector when color should show magnitude. The light-to-dark scale
 below follows petal length:
 
-```r
+```{r iris-quant, fig.alt="Iris PCA with point color increasing from light to dark blue with petal length"}
 embed_plot(
   pca_iris$x,
   iris$Petal.Length,
@@ -90,12 +95,10 @@ embed_plot(
 )
 ```
 
-![Iris PCA with point color increasing from light to dark blue with petal length](img/embed_ex_quant.png "Numeric color scale for petal length")
-
 For a directly supplied numeric vector, `top` keeps only the largest finite
 values. This call shows the ten observations with the longest petals:
 
-```r
+```{r iris-top, fig.alt="Ten dark blue points at the far right of the iris PCA, corresponding to the longest petals."}
 embed_plot(
   pca_iris$x,
   iris$Petal.Length,
@@ -103,8 +106,6 @@ embed_plot(
   top = 10
 )
 ```
-
-![Ten dark blue points at the far right of the iris PCA, corresponding to the longest petals.](img/embed_ex_top.png "Top ten petal lengths")
 
 Ties are resolved by the existing row order. Base graphics keeps the full
 coordinate frame. ggplot2 frames the selected rows. For a common view, pass
@@ -119,7 +120,7 @@ On a non-square graphics device, unequal physical units can visually stretch a
 cluster. Set `equal_axes = TRUE` to use common limits and equal units on both
 axes:
 
-```r
+```{r iris-ax, fig.alt="Iris PCA with a common coordinate range and equal units on both axes"}
 embed_plot(
   pca_iris$x,
   iris$Species,
@@ -128,12 +129,11 @@ embed_plot(
 )
 ```
 
-![Iris PCA with a common coordinate range and equal units on both axes](img/embed_ex_ax.png "Equal coordinate units")
-
 You can replace points with text. Labels work best when they are short and the
-data set is small enough to avoid heavy overlap:
+data set is small enough to avoid heavy overlap. In ggplot2 and Plotly,
+`cex` scales the default text size of 3.87 mm and 12 pixels, respectively.
 
-```r
+```{r iris-text, fig.alt="Species names replace points on the iris PCA. Labels overlap heavily within each cluster."}
 embed_plot(
   pca_iris$x,
   iris$Species,
@@ -142,8 +142,6 @@ embed_plot(
 )
 ```
 
-![Species names replace points on the iris PCA; labels overlap heavily within each cluster.](img/embed_ex_text.png "Text labels instead of points")
-
 ## Extend the plot with ggplot2
 
 Install the optional
@@ -151,7 +149,7 @@ Install the optional
 It returns an ordinary ggplot object, so you can add layers, labels, and themes.
 For example, add an 80% ellipse around each species:
 
-```r
+```{r iris-ggplot-ellipse, fig.alt="Iris PCA scatterplot with an 80% ellipse around each species. Setosa is separate on the left, while versicolor and virginica overlap on the right."}
 iris_ggplot <- embed_ggplot(
   pca_iris$x,
   iris$Species,
@@ -168,11 +166,9 @@ iris_ggplot +
   ggplot2::theme_minimal(base_size = 12)
 ```
 
-![Iris PCA scatterplot with an 80% ellipse around each species: setosa is separate on the left, while versicolor and virginica overlap on the right.](img/embed_ex_ggplot_ellipse.png "Vizier plot extended with ggplot2 layers")
-
 Numeric input creates a native continuous ggplot2 scale and colorbar:
 
-```r
+```{r iris-ggplot-numeric, fig.alt="Iris PCA scatterplot with a continuous petal-length colorbar. Short petals are purple on the left and longer petals transition through green to yellow on the right."}
 embed_ggplot(
   pca_iris$x,
   iris$Petal.Length,
@@ -184,15 +180,13 @@ embed_ggplot(
   ggplot2::theme_minimal(base_size = 12)
 ```
 
-![Iris PCA scatterplot with a continuous petal-length colorbar: short petals are purple on the left and longer petals transition through green to yellow on the right.](img/embed_ex_ggplot_numeric.png "Numeric color scale in ggplot2")
-
 ## Add interaction with Plotly
 
 Install the optional [Plotly](https://plotly.com/r/) package to use
 `embed_plotly()`. It follows the same coordinate and color conventions while
 adding hover text, categorical legends, and numeric colorbars:
 
-```r
+```{r iris-plotly}
 embed_plotly(
   pca_iris$x,
   iris$Species,
@@ -200,11 +194,12 @@ embed_plotly(
 )
 ```
 
-![Interactive iris PCA with a species legend and a hovered virginica point](img/embed_ex_plotly.png "Plotly legend and default row-aware tooltip")
+Hover over a point in the group on the left to see its iris row number and
+species. Click a species in the legend to hide or restore that group.
 
 When custom tooltips carry the category information, you can hide the legend:
 
-```r
+```{r iris-plotly-tooltip}
 embed_plotly(
   pca_iris$x,
   iris$Species,
@@ -214,11 +209,17 @@ embed_plotly(
 )
 ```
 
-![Interactive iris PCA with a custom species tooltip and no legend](img/embed_ex_plotly_tooltip.png "Plotly custom tooltip")
+Hover over a point in the group on the left to see its iris row number and
+the custom label `Species: setosa`.
 
 `embed_plotly()` does not have the base renderer's `top` or `sub` arguments.
 Its [API reference](../reference/embed_plotly.html) documents Plotly-specific
-controls such as numeric clipping and tooltips.
+controls such as numeric clipping and tooltips. Set `show_axes = FALSE`
+to hide both axes or `NA_color = "grey"` to show missing values in grey.
+
+For large scatter plots you can try WebGL in a compatible browser. For example,
+wrap the first widget in `plotly::toWebGL()`. With straight edges in
+[incident mode](graph-overlays.html), clicking a marker still selects its neighbors.
 
 ## Choose a different palette
 
@@ -227,22 +228,3 @@ the palette catalogue exposed by `paletteer`. The
 [Color Schemes](color-schemes.html) article shows how to choose among them,
 keep category mappings stable, reverse generated colors, and decide whether a
 discrete palette should be sampled as continuous.
-
-<details>
-<summary>Reproduce the article figures</summary>
-
-The tracked `vignettes/articles/reproduce-figures.R` script regenerates the
-base and ggplot2 figures and writes the two Plotly widgets used for bounded
-manual screenshots. After installing Vizier and its suggested plotting
-packages, run:
-
-```sh
-Rscript --vanilla vignettes/articles/reproduce-figures.R \
-  --output-dir /tmp/vizier-article-figures
-```
-
-The script prints the viewport, hover-row, and output filename for each Plotly
-capture. Generate into a temporary directory and inspect the results before
-replacing committed images.
-
-</details>
